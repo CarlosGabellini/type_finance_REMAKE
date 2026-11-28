@@ -2,5 +2,7 @@
 name = "type_finance_remake"
 version = "0.1.0"
 edition = "2024"
+license = "BSD-2-Clause"
 
 [dependencies]
+ratatui = "0.30.2"
