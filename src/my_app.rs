@@ -1,5 +1,7 @@
 //The beggin;
 
+use bincode::{Decode, Encode};
+use serde::{Deserialize, Serialize};
 use time::{Date};
 
 use crate::{my_app::Screen::WelcomeYear, utils};
@@ -23,11 +25,13 @@ pub struct NewApp {
     pub the_main_year: Option<NewFilesSupport>,
 }
 
+#[derive(Debug, Clone, Encode, Decode)]
 pub struct NewFilesSupport {
-    pub years: i16,
+    pub year: i16,
     pub wallet_of_months: Vec<WalletOfMonths>,
 }
 
+#[derive(Debug, Clone, Encode, Decode)]
 pub struct WalletOfMonths {
     pub month: u8,
     pub initial_balance: f64,
@@ -36,8 +40,10 @@ pub struct WalletOfMonths {
     pub next_id: u32,           //This is better because every month have your own id counter.
 }
 
+#[derive(Debug, Clone, Encode, Decode)]
 pub struct FinancialTransation {
     pub value: f64,
+    #[bincode(with_serde)]
     pub date: Date,
     pub description: String,
     pub id: u32,
@@ -55,9 +61,9 @@ impl NewApp {
 }
 
 impl NewFilesSupport {
-    pub fn new(years_choosen: i16) -> Self {
+    pub fn new(chose_year: i16) -> Self {
         Self {
-            years: years_choosen,
+            year: chose_year,
             wallet_of_months: Vec::new(),
         }
     }
