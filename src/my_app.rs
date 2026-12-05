@@ -97,6 +97,18 @@ impl WalletOfMonths {
             last.new_description(description);
         }
     }
+
+    pub fn calculate_final_balance(&self) -> f64 {
+        let my_finances_transations = &self.financial_transations;
+
+        //O coracao da soma e do calculo final aqui!
+        let sum_finances: f64 = my_finances_transations.iter()
+            .fold(self.initial_balance, |total, f| 
+                utils::arredondamento_2dig(total) + utils::arredondamento_2dig(f.value)
+            );
+
+        sum_finances
+    }
 }
 
 impl FinancialTransation {

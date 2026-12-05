@@ -22,20 +22,14 @@ use crate::my_app::{NewApp, NewFilesSupport, Screen};
   -----------------------------------------------------------------------------------------
 */
 
-const BANNER: &str = r#"
-_____                 _____ _                            
-|_   _|   _ _ __   ___|  ___(_)_ __   __ _ _ __   ___ ___ 
-  | || | | | '_ \ / _ \ |_  | | '_ \ / _` | '_ \ / __/ _ \
-  | || |_| | |_) |  __/  _| | | | | | (_| | | | | (_|  __/
-  |_| \__, | .__/ \___|_|   |_|_| |_|\__,_|_| |_|\___\___|
-      |___/|_|                                            
-"#;
+//Onde vai ficar e carregar o nosso baner para a gente usar ele depois;
+const BANNER: &str = include_str!("../assets/type_finance.txt");
 
 pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
     //Dividindo a tela;
     let [_, banner_area, years_area, _, cmd_area] = Layout::vertical([
         Constraint::Fill(1),        //Empurra o conteúdo para o centro vertical
-        Constraint::Length(10),     // Altura exata do BANNER
+        Constraint::Length(8),     // Altura exata do BANNER
         Constraint::Length(5),      // Altura para os 3 últimos anos + borda/espaço
         Constraint::Fill(1),
         Constraint::Length(3)

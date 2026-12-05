@@ -1,6 +1,6 @@
 use ratatui::DefaultTerminal;
 
-use crate::my_app::{NewApp, NewFilesSupport};
+use crate::my_app::{NewApp};
 
 mod my_app;
 mod events;
