@@ -1,6 +1,7 @@
 //The beggin;
 
 use bincode::{Decode, Encode};
+use ratatui::widgets::ListState;
 use serde::{Deserialize, Serialize};
 use time::{Date};
 
@@ -12,7 +13,7 @@ pub const MONTHS_IN_YEAR: [&str; 12] = [
     "December"
 ];
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]        //Agora entendo por que devo usar isso;
 pub enum Screen {
     WelcomeYear, //The first screen that user will see;
     Main,
@@ -21,8 +22,9 @@ pub enum Screen {
 pub struct NewApp {
     pub should_quit: bool,
     pub screen: Screen,
-    pub see_year: Vec<i16>,
+    pub see_years: Vec<i16>,
     pub the_main_year: Option<NewFilesSupport>,
+    pub year_state: ListState,
 }
 
 #[derive(Debug, Clone, Encode, Decode)]
@@ -51,11 +53,15 @@ pub struct FinancialTransation {
 
 impl NewApp {
     pub fn new() -> Self {
+        let mut year_state = ListState::default();
+        year_state.select(Some(0));
+        
         Self {
             should_quit: false,
             screen: WelcomeYear,
-            see_year: vec![0],
+            see_years: vec![2021, 2023],
             the_main_year: None,
+            year_state,
         }
     }
 }

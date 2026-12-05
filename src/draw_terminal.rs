@@ -1,4 +1,8 @@
-use ratatui::{Frame, widgets::{Block, Paragraph}};
+use ratatui::{
+    Frame, 
+    layout::{Alignment, Constraint, Layout, Rect}, 
+    style::Color, 
+    widgets::{Block, List, ListItem, Paragraph}};
 
 use crate::my_app::{NewApp, NewFilesSupport, Screen};
 
@@ -18,11 +22,55 @@ use crate::my_app::{NewApp, NewFilesSupport, Screen};
   -----------------------------------------------------------------------------------------
 */
 
-pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
-    if my_new_app.screen == Screen::WelcomeYear {
-        let hello_world = Paragraph::new(" Hello World!")
-            .block(Block::bordered().border_type(ratatui::widgets::BorderType::Rounded));
+const BANNER: &str = r#"
+_____                 _____ _                            
+|_   _|   _ _ __   ___|  ___(_)_ __   __ _ _ __   ___ ___ 
+  | || | | | '_ \ / _ \ |_  | | '_ \ / _` | '_ \ / __/ _ \
+  | || |_| | |_) |  __/  _| | | | | | (_| | | | | (_|  __/
+  |_| \__, | .__/ \___|_|   |_|_| |_|\__,_|_| |_|\___\___|
+      |___/|_|                                            
+"#;
 
-        frame.render_widget(hello_world, frame.area());
-    }
+pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
+    //Dividindo a tela;
+    let [_, banner_area, years_area, _, cmd_area] = Layout::vertical([
+        Constraint::Fill(1),        //Empurra o conteúdo para o centro vertical
+        Constraint::Length(10),     // Altura exata do BANNER
+        Constraint::Length(5),      // Altura para os 3 últimos anos + borda/espaço
+        Constraint::Fill(1),
+        Constraint::Length(3)
+    ]).areas(frame.area());
+
+    let my_border_color = Color::Rgb(42, 157, 143);
+
+    let full_banner = Paragraph::new(BANNER)
+        .alignment(Alignment::Center)
+        .style(my_border_color);
+
+    frame.render_widget(full_banner, banner_area);
+
+    render_year(frame, my_new_app, years_area);
+}
+
+pub fn render_year(frame: &mut Frame, app: &mut NewApp, area: Rect) {
+
+    let [_, center_area, _] = Layout::horizontal([
+        Constraint::Fill(1),
+        Constraint::Length(20),
+        Constraint::Fill(1),
+    ]).areas(area);
+
+    let start = app.see_years.len().saturating_sub(3);
+    let recent_years = &app.see_years[start..];
+
+    let itens: Vec<ListItem> = recent_years
+        .iter()
+        .map(|year| ListItem::new(format!("  {}  ", year)))
+        .collect();
+
+    let list = List::new(itens)
+        .block(Block::bordered().title("Select Year!"))
+        .highlight_symbol(">> ");
+
+    frame.render_stateful_widget(list, center_area, &mut app.year_state);
 }
