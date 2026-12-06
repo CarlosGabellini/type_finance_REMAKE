@@ -4,7 +4,7 @@ use ratatui::{
     style::Color, 
     widgets::{Block, List, ListItem, Paragraph}};
 
-use crate::my_app::{NewApp, NewFilesSupport, Screen};
+use crate::my_app::{InputMode, NewApp, Screen};
 
 /* ----------------------------------- Cores que vamos usar --------------------------------
        Meu aplicativo vai ter uma paleta de cores que vou prestar mais atencao, por que
@@ -42,8 +42,12 @@ pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
         .style(my_border_color);
 
     frame.render_widget(full_banner, banner_area);
-
     render_year(frame, my_new_app, years_area);
+
+    //Prescisamos dessa condicao para que o app somente renderize a primeira tela;
+    if my_new_app.screen == Screen::WelcomeYear {
+        render_bar_command(frame, my_new_app, cmd_area);
+    }
 }
 
 pub fn render_year(frame: &mut Frame, app: &mut NewApp, area: Rect) {
@@ -54,9 +58,10 @@ pub fn render_year(frame: &mut Frame, app: &mut NewApp, area: Rect) {
         Constraint::Fill(1),
     ]).areas(area);
 
+
     let start = app.see_years.len().saturating_sub(3);
     let recent_years = &app.see_years[start..];
-
+    
     let itens: Vec<ListItem> = recent_years
         .iter()
         .map(|year| ListItem::new(format!("  {}  ", year)))
@@ -67,4 +72,24 @@ pub fn render_year(frame: &mut Frame, app: &mut NewApp, area: Rect) {
         .highlight_symbol(">> ");
 
     frame.render_stateful_widget(list, center_area, &mut app.year_state);
+}
+
+pub fn render_bar_command(frame: &mut Frame, app: &NewApp, area: Rect) {
+    let (text, border_color) = match app.new_welcome.input_mode {
+        InputMode::Normal => (
+            "Press ':' and type 'cr <year>' to create or see other year | Enter to select".
+                to_string(),
+            Color::Rgb(38, 70, 83),
+        ),
+
+        InputMode::Command => (
+            format!(":{}", app.new_welcome.command_input),
+            Color::Rgb(233, 196, 106),
+        ),
+    };
+
+    let command_box = Paragraph::new(text)
+        .block(Block::bordered().border_style(border_color));
+
+    frame.render_widget(command_box, area);
 }

@@ -20,6 +20,7 @@ pub fn way_bin_cache() -> io::Result<PathBuf> {
     let mut directory_of_my_app = dirs::cache_dir()
         .ok_or_else(|| io::ErrorKind::NotFound)?;
 
+    //Extremamente importante ser o remake para nao confundir com o original;
     directory_of_my_app.push("type_finance_remake");
 
     //Se ja existir ou ja tiver criado da no mesmo!

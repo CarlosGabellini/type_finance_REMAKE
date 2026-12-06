@@ -19,12 +19,25 @@ pub enum Screen {
     Main,
 }
 
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum InputMode {
+    Normal,
+    Command,
+}
+
 pub struct NewApp {
     pub should_quit: bool,
     pub screen: Screen,
     pub see_years: Vec<i16>,
     pub the_main_year: Option<NewFilesSupport>,
     pub year_state: ListState,
+
+    pub new_welcome: WelcomeYInput,
+}
+
+pub struct WelcomeYInput {
+    pub input_mode: InputMode,
+    pub command_input: String,
 }
 
 #[derive(Debug, Clone, Encode, Decode)]
@@ -62,6 +75,12 @@ impl NewApp {
             see_years: vec![2021, 2023],
             the_main_year: None,
             year_state,
+
+            //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
+            new_welcome: WelcomeYInput { 
+                input_mode: InputMode::Normal, 
+                command_input: String::new(),
+            }
         }
     }
 }
