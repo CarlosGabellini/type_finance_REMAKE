@@ -28,7 +28,7 @@ pub fn welcome_year_events(new_app: &mut NewApp, key: KeyCode) -> std::io::Resul
 
     match new_app.new_welcome.input_mode {
         InputMode::Normal => match key {
-            KeyCode::Up => new_app.year_state.select_last(),
+            KeyCode::Up => new_app.year_state.select_previous(),
             KeyCode::Down => new_app.year_state.select_next(),
 
             KeyCode::Char(':') => new_app.new_welcome.input_mode = InputMode::Command,

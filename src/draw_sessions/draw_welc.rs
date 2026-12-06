@@ -23,7 +23,7 @@ use crate::my_app::{InputMode, NewApp, Screen};
 */
 
 //Onde vai ficar e carregar o nosso baner para a gente usar ele depois;
-const BANNER: &str = include_str!("../assets/type_finance.txt");
+const BANNER: &str = include_str!("../../assets/type_finance.txt");
 
 pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
     //Dividindo a tela;

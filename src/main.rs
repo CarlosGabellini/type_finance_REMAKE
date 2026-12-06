@@ -1,15 +1,15 @@
 use ratatui::DefaultTerminal;
 
-use crate::{my_app::NewApp};
+use crate::{draw_sessions::draw_welc::draw_main, my_app::NewApp};
 
 mod my_app;
 mod events;
-mod draw_terminal;
 mod utils;
+mod draw_sessions;
 
 fn run_the_program(terminal: &mut DefaultTerminal, new_app: &mut NewApp) -> std::io::Result<()> {
     while !new_app.should_quit {
-        terminal.draw(|new_frame| draw_terminal::draw_main(new_frame, new_app))?;
+        terminal.draw(|new_frame| draw_main(new_frame, new_app))?;
         events::events_on_terminal(new_app)?;
     }
 
