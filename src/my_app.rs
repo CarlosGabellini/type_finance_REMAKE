@@ -1,11 +1,12 @@
 //The beggin;
 
+use std::error::Error;
+
 use bincode::{Decode, Encode};
 use ratatui::widgets::ListState;
-use serde::{Deserialize, Serialize};
 use time::{Date};
 
-use crate::{my_app::Screen::WelcomeYear, utils};
+use crate::{my_app::Screen::WelcomeYear, utils::{self}};
 
 pub const MONTHS_IN_YEAR: [&str; 12] = [
     "January", "February", "March", "April", "May", 
@@ -82,6 +83,20 @@ impl NewApp {
                 command_input: String::new(),
             }
         }
+    }
+
+    pub fn set_the_main_year(&mut self, year: i16) -> Result<(), Box<dyn Error>> {
+        let full_path = utils::way_bin_cache()?.join(format!("bincode-{}.bin", year));
+
+        if full_path.exists() {
+            let loaded = utils::loading_the_file(year)?;
+            self.the_main_year = Some(loaded);
+        } else {
+            self.the_main_year = Some(NewFilesSupport::new(year));
+            utils::save_the_file(self)?;
+        }
+
+        Ok(())
     }
 }
 

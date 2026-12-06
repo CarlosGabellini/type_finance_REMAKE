@@ -1,14 +1,11 @@
 //Here is the some codes thats could be util for us;
 
-use std::{fs::{self, OpenOptions}, 
-    io::{self, BufWriter, Write}, 
-    os::unix::fs::OpenOptionsExt, 
-    path::PathBuf
+use std::{fs::{self, OpenOptions}, io::{self, BufRead, BufReader, BufWriter, Write}, os::unix::fs::OpenOptionsExt, path::PathBuf
 };
 
 use bincode::config;
 
-use crate::my_app::NewApp;
+use crate::my_app::{NewApp, NewFilesSupport};
 
 /// Function that rounds a `f64` value to 2 decimal places.
 pub fn arredondamento_2dig(valor: f64) -> f64 {
@@ -36,7 +33,7 @@ pub fn save_the_file(my_app1: &NewApp) -> Result<(), Box<dyn std::error::Error>>
     // uma variavel, que eh mais facil trabalhar com ela;
     let the_main_year = match &my_app1.the_main_year {
         Some(main_year) => main_year,
-        None => return Err("The main year not found!".into()),
+        None => return Err("The main year was not created!".into()),
     };
 
     let year_for_bin = the_main_year.year;
@@ -85,4 +82,22 @@ pub fn find_the_files() -> Result<Vec<i16>, Box<dyn std::error::Error>> {
     my_files.sort();
     
     Ok(my_files)
+}
+
+pub fn loading_the_file(year: i16) -> Result<NewFilesSupport, Box<dyn std::error::Error>>{
+    let directory = way_bin_cache()?;
+    let name_of_file = format!("bincode-{}.bin", year);
+
+    let full_path_app = directory.join(name_of_file);
+
+    let aarq = OpenOptions::new()
+        .read(true)
+        .open(full_path_app)?;
+
+    let mut reader_optime = BufReader::new(aarq);
+    let configg1421 = config::standard();
+
+    let loader: NewFilesSupport = bincode::decode_from_std_read(&mut reader_optime, configg1421)?;
+
+    Ok(loader)
 }
