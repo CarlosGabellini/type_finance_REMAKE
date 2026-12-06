@@ -5,84 +5,82 @@ use ratatui::crossterm::event::{self, Event, KeyCode};
 use crate::my_app::{InputMode, NewApp, Screen};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
+    if let Event::Key(new_key) = event::read()? {
 
-    if let Event::Key(key) = event::read()? {
-        match (new_app.screen, key.code) {
-            (Screen::WelcomeYear, KeyCode::Esc) => new_app.should_quit = true,
-            (Screen::Main, KeyCode::Esc) => new_app.should_quit = true,
-            
-            (Screen::WelcomeYear, KeyCode::Up) => {
-                if new_app.new_welcome.input_mode == InputMode::Normal {
-                    new_app.year_state.select_previous();
-                }
+        //Teclas globais que valem em qualquer lugar;
+        if new_key.code == KeyCode::Esc {
+            new_app.should_quit = true;
+            return Ok(());
+        }
+
+        match new_app.screen {
+            Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
+            Screen::Main => {},
+        }
+    }
+
+    Ok(())
+}
+
+/// The function signature must include the KeyCode so that it can subsequently be passed
+/// to the other function;
+pub fn welcome_year_events(new_app: &mut NewApp, key: KeyCode) -> std::io::Result<()> {
+
+    match new_app.new_welcome.input_mode {
+        InputMode::Normal => match key {
+            KeyCode::Up => new_app.year_state.select_last(),
+            KeyCode::Down => new_app.year_state.select_next(),
+
+            KeyCode::Char(':') => new_app.new_welcome.input_mode = InputMode::Command,
+            KeyCode::Enter => extract_the_year(new_app)?,
+            _ => {},
+        }
+
+        InputMode::Command => match key {
+            KeyCode::Char(':') => new_app.new_welcome.input_mode = InputMode::Normal,
+
+            //Nao me pergunte por que sem as chaves isso daqui nao funciona;
+            KeyCode::Backspace => { new_app.new_welcome.command_input.pop(); },
+            KeyCode::Char(c) => new_app.new_welcome.command_input.push(c),
+            KeyCode::Enter => execute_command_for_year(new_app)?,
+            _ => {},
+        }
+    }
+
+    Ok(())
+}
+
+pub fn extract_the_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
+    let Some(index) = my_new_app.year_state.selected() else { return Ok(()); };
+    let start = my_new_app.see_years.len().saturating_sub(3);
+
+    if let Some(&year) = my_new_app.see_years.get(index + start) {
+        my_new_app.set_the_main_year(year)
+            .map_err(|err| std::io::Error::new
+                (std::io::ErrorKind::Other, err.to_string()))?;
+
+        my_new_app.screen = Screen::Main;
+    }
+
+    Ok(())
+}
+
+pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
+    let parts: Vec<&str> = my_new_app.new_welcome.command_input.trim()
+        .split_whitespace()
+        .collect();
+
+    if parts.len() == 2 && parts[0] == "cr" {
+        if let Ok(put_year) = parts[1].parse::<i16>() {
+            //Cria o arquivo da struct NewFile support;
+            // Salvar no disco como utils::save_the_file;
+            // Abre direto na tela do Screen::Main;
+
+            match my_new_app.set_the_main_year(put_year) {
+                Ok(_) => my_new_app.screen = Screen::Main,
+                Err(err) => return Err(std::io::Error::new
+                    (std::io::ErrorKind::Other, err.to_string())),
             }
-            
-            (Screen::WelcomeYear, KeyCode::Down) => {
-                if new_app.new_welcome.input_mode == InputMode::Normal {
-                    new_app.year_state.select_next();
-                }
-            }
-
-            (Screen::WelcomeYear, KeyCode::Char(':')) => {
-                match new_app.new_welcome.input_mode {
-                    InputMode::Normal => new_app.new_welcome.input_mode = InputMode::Command,
-                    InputMode::Command => new_app.new_welcome.input_mode = InputMode::Normal,
-                }
-            },
-
-            (Screen::WelcomeYear, KeyCode::Char(c)) => {
-                if new_app.new_welcome.input_mode == InputMode::Command {
-                    new_app.new_welcome.command_input.push(c);
-                }
-            }
-
-            (Screen::WelcomeYear, KeyCode::Backspace) => {
-                if new_app.new_welcome.input_mode == InputMode::Command {
-                    new_app.new_welcome.command_input.pop();
-                }
-            }
-
-            (Screen::WelcomeYear, KeyCode::Enter) => {
-
-                if new_app.new_welcome.input_mode == InputMode::Command {
-                    let parts: Vec<&str> = new_app.new_welcome.command_input.trim()
-                        .split_whitespace()
-                        .collect();
-
-                    if parts.len() == 2 && parts[0] == "cr" {
-                        if let Ok(put_year) = parts[1].parse::<i16>() {
-                            //Cria o arquivo da struct NewFile support;
-                            // Salvar no disco como utils::save_the_file;
-                            // Abre direto na tela do Screen::Main;
-
-                            match new_app.set_the_main_year(put_year) {
-                                Ok(_) => new_app.screen = Screen::Main,
-                                Err(erro2) => return Err(std::io::Error::new(
-                                    std::io::ErrorKind::Other, erro2.to_string())),
-                            }
-                            
-                            new_app.screen = Screen::Main;
-                        }
-                    }
-                }
-
-                if new_app.new_welcome.input_mode == InputMode::Normal {
-
-                    if let Some(index) = new_app.year_state.selected() {
-                        let start = new_app.see_years.len().saturating_sub(3);
-                        
-                        if let Some(&year) = new_app.see_years.get(index + start) {
-                            match new_app.set_the_main_year(year) {
-                                Ok(_) => new_app.screen = Screen::Main,
-                                Err(erro2) => return Err(std::io::Error::new(
-                                    std::io::ErrorKind::Other, erro2.to_string())),
-                            }
-                        }
-                    }
-                }
-            }
-            
-            _ => {}
         }
     }
 
