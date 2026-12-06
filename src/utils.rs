@@ -1,6 +1,10 @@
 //Here is the some codes thats could be util for us;
 
-use std::{fs::{self, OpenOptions}, io::{self, BufRead, BufReader, BufWriter, Write}, os::unix::fs::OpenOptionsExt, path::PathBuf
+use std::{
+    fs::{self, OpenOptions}, 
+    io::{self, BufReader, BufWriter, Write}, 
+    os::unix::fs::OpenOptionsExt, 
+    path::PathBuf
 };
 
 use bincode::config;

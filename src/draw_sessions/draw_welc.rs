@@ -4,7 +4,7 @@ use ratatui::{
     style::Color, 
     widgets::{Block, List, ListItem, Paragraph}};
 
-use crate::my_app::{InputMode, NewApp, Screen};
+use crate::{draw_sessions::draw_main::draw_new_main, my_app::{InputMode, NewApp, Screen}};
 
 /* ----------------------------------- Cores que vamos usar --------------------------------
        Meu aplicativo vai ter uma paleta de cores que vou prestar mais atencao, por que
@@ -25,7 +25,7 @@ use crate::my_app::{InputMode, NewApp, Screen};
 //Onde vai ficar e carregar o nosso baner para a gente usar ele depois;
 const BANNER: &str = include_str!("../../assets/type_finance.txt");
 
-pub fn draw_main(frame: &mut Frame, my_new_app: &mut NewApp) {
+pub fn draw_welcome(frame: &mut Frame, my_new_app: &mut NewApp) {
     //Dividindo a tela;
     let [_, banner_area, years_area, _, cmd_area] = Layout::vertical([
         Constraint::Fill(1),        //Empurra o conteúdo para o centro vertical

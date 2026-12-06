@@ -15,7 +15,7 @@ pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
 
         match new_app.screen {
             Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
-            Screen::Main => {},
+            Screen::Main => events_on_the_main(new_app, new_key.code)?,
         }
     }
 
@@ -82,6 +82,16 @@ pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> 
                     (std::io::ErrorKind::Other, err.to_string())),
             }
         }
+    }
+
+    Ok(())
+}
+
+fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::Result<()> {
+
+    match chave_code {
+        (KeyCode::Tab) => my_new_app.screen = Screen::WelcomeYear,
+        _ => {},
     }
 
     Ok(())
