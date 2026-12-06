@@ -21,7 +21,8 @@ pub fn way_bin_cache() -> io::Result<PathBuf> {
         .ok_or_else(|| io::ErrorKind::NotFound)?;
 
     directory_of_my_app.push("type_finance_remake");
-    
+
+    //Se ja existir ou ja tiver criado da no mesmo!
     fs::create_dir_all(&directory_of_my_app)?;
     Ok(directory_of_my_app)
 }
@@ -52,9 +53,35 @@ pub fn save_the_file(my_app1: &NewApp) -> Result<(), Box<dyn std::error::Error>>
     let mut writter_optmize = BufWriter::new(aarq);
     let cfg = config::standard();
 
-    writter_optmize.flush()?;
-
     bincode::encode_into_std_write(the_main_year, &mut writter_optmize, cfg)?;
+
+    //Colocamos o flush aqui para ele capturar erros DEPOIS do bincode;
+    writter_optmize.flush()?;
     
     Ok(())
+}
+
+pub fn find_the_files() -> Result<Vec<i16>, Box<dyn std::error::Error>> {
+    let the_directory = way_bin_cache()?;
+    let mut my_files: Vec<i16> = Vec::with_capacity(5);
+
+    for entry in fs::read_dir(the_directory)? {
+        let entry = entry?;
+        let path = entry.path();
+
+        if path.is_file() {
+
+            if let Some(file_name) = path.file_name().and_then(|n| n.to_str()) {
+                if let Some(year) = file_name.strip_prefix("bincode-").and_then(|n| n.strip_suffix(".bin")) {
+                    if let Ok(year) = year.parse::<i16>() {
+                        my_files.push(year);
+                    }
+                }
+            }
+        }
+    }
+
+    my_files.sort();
+    
+    Ok(my_files)
 }

@@ -1,6 +1,6 @@
 use ratatui::DefaultTerminal;
 
-use crate::my_app::{NewApp};
+use crate::{my_app::NewApp, utils::way_bin_cache};
 
 mod my_app;
 mod events;
@@ -19,9 +19,18 @@ fn run_the_program(terminal: &mut DefaultTerminal, new_app: &mut NewApp) -> std:
 fn main() -> std::io::Result<()> {
     
     let mut new_app_program = NewApp::new();
+
+    let the_years = match utils::find_the_files() {
+        Ok(see_years) => see_years,
+        Err(error1) => return Err(std::io::Error::new(std::io::ErrorKind::Other, error1.to_string())),
+    };
+
+    new_app_program.see_years = the_years;          //Transferindo a posse do vetor;
+    
     let mut new_terminal = ratatui::init();
 
     let the_result = run_the_program(&mut new_terminal, &mut new_app_program);
+    ratatui::restore();
 
     the_result
 }
