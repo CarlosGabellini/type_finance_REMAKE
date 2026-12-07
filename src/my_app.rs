@@ -73,7 +73,7 @@ impl NewApp {
         Self {
             should_quit: false,
             screen: WelcomeYear,
-            see_years: vec![2021, 2023],
+            see_years: Vec::new(),
             the_main_year: None,
             year_state,
 
@@ -94,6 +94,15 @@ impl NewApp {
         } else {
             self.the_main_year = Some(NewFilesSupport::new(year));
             utils::save_the_file(self)?;
+        }
+
+        //Ja faz automaticamente para ambas as funcoes do events.rs a criacao;
+        if let Some(year_data) = &mut self.the_main_year {
+            if year_data.wallet_of_months.is_empty() {
+                let mut first_month = WalletOfMonths::new();
+                first_month.next_month();
+                year_data.wallet_of_months.push(first_month);
+            }
         }
 
         Ok(())
@@ -120,10 +129,22 @@ impl WalletOfMonths {
         }
     }
 
+    pub fn next_month(&mut self) {
+        if self.month >= 12 || self.month == 0 {
+            self.month = 1;
+        } else {
+            self.month += 1;
+        }
+    }
+
     pub fn add_new_transation(&mut self, value: f64, date: Date) {
         let new_id = self.next_id;
         self.next_id += 1;
         self.financial_transations.push(FinancialTransation::new(value, date, new_id));
+
+
+        //Colocando o calculo aqui para nao ficar se repetindo no Draw a 60 vezes;
+        self.final_balance = self.calculate_final_balance();
     }
 
     pub fn add_descrition(&mut self, description: String) {
@@ -141,7 +162,7 @@ impl WalletOfMonths {
                 utils::arredondamento_2dig(total) + utils::arredondamento_2dig(f.value)
             );
 
-        sum_finances
+        utils::arredondamento_2dig(sum_finances)
     }
 }
 

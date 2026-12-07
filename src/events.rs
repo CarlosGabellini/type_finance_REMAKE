@@ -54,6 +54,7 @@ pub fn extract_the_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
     let Some(index) = my_new_app.year_state.selected() else { return Ok(()); };
     let start = my_new_app.see_years.len().saturating_sub(3);
 
+    //Condicao importante para nao ocorrer o bug de abrir o ano errado pelo indice;
     if let Some(&year) = my_new_app.see_years.get(index + start) {
         my_new_app.set_the_main_year(year)
             .map_err(|err| std::io::Error::new
@@ -90,7 +91,7 @@ pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> 
 fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::Result<()> {
 
     match chave_code {
-        (KeyCode::Tab) => my_new_app.screen = Screen::WelcomeYear,
+        KeyCode::Tab => my_new_app.screen = Screen::WelcomeYear,
         _ => {},
     }
 
