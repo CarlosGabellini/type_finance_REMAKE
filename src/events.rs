@@ -1,8 +1,8 @@
 //Here is the main funcion of events;
 
-use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::crossterm::event::{self, Event::{self}, KeyCode};
 
-use crate::my_app::{InputMode, NewApp, Screen};
+use crate::my_app::{InputMode, MainState::{Normal}, NewApp, Screen};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
     if let Event::Key(new_key) = event::read()? {
@@ -15,7 +15,7 @@ pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
 
         match new_app.screen {
             Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
-            Screen::Main => events_on_the_main(new_app, new_key.code)?,
+            Screen::Main(_) => events_on_the_main(new_app, new_key.code)?,
         }
     }
 
@@ -60,7 +60,7 @@ pub fn extract_the_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
             .map_err(|err| std::io::Error::new
                 (std::io::ErrorKind::Other, err.to_string()))?;
 
-        my_new_app.screen = Screen::Main;
+        my_new_app.screen = Screen::Main(Normal);
     }
 
     Ok(())
@@ -78,7 +78,7 @@ pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> 
             // Abre direto na tela do Screen::Main;
 
             match my_new_app.set_the_main_year(put_year) {
-                Ok(_) => my_new_app.screen = Screen::Main,
+                Ok(_) => my_new_app.screen = Screen::Main(Normal),
                 Err(err) => return Err(std::io::Error::new
                     (std::io::ErrorKind::Other, err.to_string())),
             }
@@ -90,8 +90,14 @@ pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> 
 
 fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::Result<()> {
 
-    match chave_code {
-        KeyCode::Tab => my_new_app.screen = Screen::WelcomeYear,
+    let Screen::Main(state) = &mut my_new_app.screen else { return Ok(()); };
+
+    match state {
+        Normal => match chave_code {
+            KeyCode::Esc => my_new_app.should_quit = true,
+            _ => {},
+        },
+        
         _ => {},
     }
 

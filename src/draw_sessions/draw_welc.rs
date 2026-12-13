@@ -4,7 +4,9 @@ use ratatui::{
     style::Color, 
     widgets::{Block, List, ListItem, Paragraph}};
 
-use crate::{draw_sessions::draw_main::draw_new_main, my_app::{InputMode, NewApp, Screen}};
+use crate::{
+    my_app::{InputMode, NewApp, Screen}
+};
 
 /* ----------------------------------- Cores que vamos usar --------------------------------
        Meu aplicativo vai ter uma paleta de cores que vou prestar mais atencao, por que
@@ -32,7 +34,7 @@ pub fn draw_welcome(frame: &mut Frame, my_new_app: &mut NewApp) {
         Constraint::Length(8),     // Altura exata do BANNER
         Constraint::Length(5),      // Altura para os 3 últimos anos + borda/espaço
         Constraint::Fill(1),
-        Constraint::Length(3)
+        Constraint::Length(3),
     ]).areas(frame.area());
 
     let my_border_color = Color::Rgb(42, 157, 143);

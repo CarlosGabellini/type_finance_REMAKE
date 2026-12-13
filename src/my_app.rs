@@ -14,10 +14,17 @@ pub const MONTHS_IN_YEAR: [&str; 12] = [
     "December"
 ];
 
-#[derive(Debug, PartialEq, Clone, Copy)]        //Agora entendo por que devo usar isso;
+// Tela de selecao do menu para os nossos apps;
+#[derive(Debug, PartialEq, Clone)]
+pub enum MainState {
+    Normal,
+    Command(String),            //Vamos fazer todos os nossos comandos por esse enum;
+}
+
+#[derive(Debug, PartialEq, Clone)]        //Agora entendo por que devo usar isso;
 pub enum Screen {
     WelcomeYear, //The first screen that user will see;
-    Main,
+    Main(MainState),
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -33,7 +40,7 @@ pub struct NewApp {
     pub the_main_year: Option<NewFilesSupport>,
     pub year_state: ListState,
 
-    pub new_welcome: WelcomeYInput,
+    pub new_welcome: WelcomeYInput,     //Para a tela de inicio;
 }
 
 pub struct WelcomeYInput {
@@ -63,6 +70,7 @@ pub struct FinancialTransation {
     pub date: Date,
     pub description: String,
     pub id: u32,
+    pub category: String,
 }
 
 impl NewApp {
@@ -172,7 +180,8 @@ impl FinancialTransation {
             value: utils::arredondamento_2dig(value), 
             date, 
             description: String::from(""), 
-            id: new_id 
+            id: new_id,
+            category: String::new(),
         }
     }
 

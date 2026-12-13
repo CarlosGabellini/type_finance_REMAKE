@@ -12,7 +12,7 @@ pub mod draw_main;
 /// Function responsible for navigating between the program's screens;
 pub fn navegate_in_screens(framel: &mut Frame, my_new_app: &mut NewApp) {
     match my_new_app.screen {
-        Screen::Main => draw_main::draw_new_main(framel, my_new_app),
+        Screen::Main(_) => draw_main::draw_new_main(framel, my_new_app),
         Screen::WelcomeYear => draw_welc::draw_welcome(framel, my_new_app),
     }
 }

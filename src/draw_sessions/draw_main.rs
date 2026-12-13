@@ -1,19 +1,31 @@
-use ratatui::{Frame,
-    layout::{Alignment, Constraint, Layout},
-    widgets::{Block, Paragraph}
+use std::vec;
+
+use ratatui::{
+    Frame,
+    layout::{Alignment, Constraint, Layout, Rect}, 
+    style::{Color, Style}, 
+    text::{Line, Span}, 
+    widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
 };
 
-use crate::my_app::{NewApp};
+use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, NewApp};
 
 //Cuidado! no draw as coisas vao ficar sendo calculadas 60 vezes por segundo, evite
 // chamar funcoes de calculo aqui! se nao vai contra a otimizacao!
 
+//Definindo a paleta de cores abaixo em tempo de compilacao para colocar no codigo;
+const CHARCOAL_BLUE: Color = Color::Rgb(38, 70, 83);
+const VERDIGRIS: Color = Color::Rgb(42, 157, 143);
+const TUSCAN_SUN: Color = Color::Rgb(233, 196, 106);
+const SANDY_BROWN: Color = Color::Rgb(244, 162, 97);
+const BURNT_PEACH: Color = Color::Rgb(231, 111, 81);
+
 pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
 
-    let [top, middle, below] = Layout::vertical([
-        Constraint::Min(3),
-        Constraint::Fill(9),
+    let [top, middle, bellow] = Layout::vertical([
+        Constraint::Length(1),         //Pequeno ajuste para o topo;
         Constraint::Fill(1),
+        Constraint::Length(1),
     ]).areas(frame.area());
 
 
@@ -33,14 +45,103 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
         Constraint::Fill(1),
     ]).areas(top);
     
-    let top_of_main = Paragraph::new(
-        format!("type_finance :: {}  /  {}", the_main_year.year, "January".to_string()))
-    .alignment(Alignment::Left);
+    let top_of_main = Paragraph::new(Line::from(vec![
+        Span::styled("type-finance-REMAKE", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(format!(" :: {} / {}", the_main_year.year,  MONTHS_IN_YEAR[0]))
+    ])).alignment(Alignment::Center);
 
-    let top_of_main_right = Paragraph::new(
-        format!("wallet: {}", current_month.final_balance))  //Apenas leitura, como deve ser;
-    .alignment(Alignment::Right);
+    let balance_color = if current_month.final_balance >= 0.0 { VERDIGRIS }
+        else { BURNT_PEACH };
+
+    let sign_balance = if current_month.final_balance >= 0.0 { "+" } else { "-" };
+
+    let title_right = Paragraph::new(Line::from(vec![
+        Span::raw("sum_final: "),
+        Span::styled(
+            format!("{}${:.2}", sign_balance, current_month.final_balance), 
+            Style::default().fg(balance_color)),
+    ])).alignment(Alignment::Right);
+
 
     frame.render_widget(top_of_main, divide_top_left);
-    frame.render_widget(top_of_main_right, divide_top_right);
+    frame.render_widget(title_right, divide_top_right);
+
+    draw_the_middle(frame, middle, &current_month.financial_transations);
+}
+
+fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransation]) {
+
+    let new_outer_block = Block::default()
+        .borders(Borders::all())
+        .border_style(Style::default().fg(CHARCOAL_BLUE))
+        .border_type(BorderType::Rounded);
+
+    //Area principal da main;
+    let inner_area = new_outer_block.inner(area);
+
+    //Renderizando aqui;
+    frame.render_widget(new_outer_block, area);
+
+    let [table_area, shortcuts_area] = Layout::vertical([
+        Constraint::Fill(1),
+        Constraint::Length(1),
+    ]).areas(inner_area);
+
+    //Desenhando as colunas a partir daqui;
+    let rows = transations.iter()
+        .map(|f| {
+            let is_positive = f.value >= 0.0;
+            let value_color = if is_positive { VERDIGRIS }
+                else { BURNT_PEACH };
+
+            let sign_of_value = if is_positive { "+" } else { "-" };
+
+            //Alinhamento visual do valor;
+            let value_str = format!(" {}${:.2}", sign_of_value, f.value);
+            let date_str = format!(" {:02}/{:02} ", f.date.day(), f.date.month() as u8);
+            let desc_str = format!(" {}", f.description);
+
+            Row::new(vec![
+                Cell::from(value_str).style(Style::default().fg(value_color)),
+                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
+                Cell::from(date_str).style(Style::default().fg(SANDY_BROWN)),
+                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
+                Cell::from(desc_str),
+            ])
+        });
+
+    let widths = [
+        Constraint::Length(15),         //Aqui vai ser o valor do app;
+        Constraint::Length(1),          //Separador;
+        Constraint::Length(7),          //Data "25/11"
+        Constraint::Length(1),          //Separador;
+        Constraint::Length(1),          //Descrição
+    ];
+
+    let table_format = Table::new(rows, widths).column_spacing(0);
+
+    frame.render_widget(table_format, table_area);
+
+    let shortcuts = Line::from(vec![
+        Span::raw(" "),
+        Span::styled("[I]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" Insert "),
+        Span::styled("[m]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" Month "),
+        Span::styled("[c]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" Categories "),
+        Span::styled("[/]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" Filter "),
+        Span::styled("[y]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" year "),
+        Span::styled("[q]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" quit "),
+    ]);
+
+    frame.render_widget(Paragraph::new(shortcuts), shortcuts_area);
+}
+
+fn draw_the_below(frame: &mut Frame, my_app: &NewApp, area: Rect) {
+
+    let new_line = Paragraph::new("Insert your text here!")
 }
