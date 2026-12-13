@@ -8,7 +8,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
 };
 
-use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, NewApp};
+use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, MainState, NewApp, Screen};
 
 //Cuidado! no draw as coisas vao ficar sendo calculadas 60 vezes por segundo, evite
 // chamar funcoes de calculo aqui! se nao vai contra a otimizacao!
@@ -25,7 +25,7 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
     let [top, middle, bellow] = Layout::vertical([
         Constraint::Length(1),         //Pequeno ajuste para o topo;
         Constraint::Fill(1),
-        Constraint::Length(1),
+        Constraint::Length(2),
     ]).areas(frame.area());
 
 
@@ -67,6 +67,7 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
     frame.render_widget(title_right, divide_top_right);
 
     draw_the_middle(frame, middle, &current_month.financial_transations);
+    draw_the_below(frame, my_new_app, bellow);
 }
 
 fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransation]) {
@@ -143,5 +144,18 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
 fn draw_the_below(frame: &mut Frame, my_app: &NewApp, area: Rect) {
 
-    let new_line = Paragraph::new("Insert your text here!")
+    let new_line = match &my_app.screen {
+        Screen::Main(MainState::Command(input)) => Line::from(vec![
+            Span::styled(" > ", Style::default().fg(VERDIGRIS)),
+            Span::raw(input.as_str()),
+            Span::styled("█", Style::default().fg(CHARCOAL_BLUE)),
+        ]),
+
+        _ => Line::from(vec![
+            Span::styled(" > ", Style::default().fg(TUSCAN_SUN)),
+            Span::styled(" Press [i] or [:] to type a command!", Style::default().fg(VERDIGRIS)),
+        ]),
+    };
+
+    frame.render_widget(Paragraph::new(new_line), area);
 }

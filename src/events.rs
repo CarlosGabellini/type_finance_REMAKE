@@ -1,14 +1,15 @@
 //Here is the main funcion of events;
 
-use ratatui::crossterm::event::{self, Event::{self}, KeyCode};
+use ratatui::crossterm::event::{self, Event::{self}, KeyCode, KeyModifiers};
 
-use crate::my_app::{InputMode, MainState::{Normal}, NewApp, Screen};
+use crate::my_app::{InputMode, MainState::{self, Normal}, NewApp, Screen};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
     if let Event::Key(new_key) = event::read()? {
 
         //Teclas globais que valem em qualquer lugar;
-        if new_key.code == KeyCode::Esc {
+        if new_key.code == KeyCode::Char('q') && new_key.modifiers
+            .contains(KeyModifiers::CONTROL) {
             new_app.should_quit = true;
             return Ok(());
         }
@@ -93,12 +94,32 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
     let Screen::Main(state) = &mut my_new_app.screen else { return Ok(()); };
 
     match state {
-        Normal => match chave_code {
-            KeyCode::Esc => my_new_app.should_quit = true,
-            _ => {},
-        },
-        
-        _ => {},
+        MainState::Normal => match chave_code {
+            //Ambos conseguem abrir a linha de comando;
+            KeyCode::Char(':') | KeyCode::Char('i') => {
+                *state = MainState::Command(String::new());
+            }
+    
+            KeyCode::Char('q') => {
+                my_new_app.should_quit = true;
+            }
+    
+            _ => {}
+        }
+
+        MainState::Command(input) => match chave_code {
+            KeyCode::Esc => {
+                *state = MainState::Normal;
+            }
+
+            KeyCode::Backspace => {
+                input.pop();
+            }
+
+            KeyCode::Char(c) => { input.push(c); }
+            
+            _ => {}
+        }
     }
 
     Ok(())
