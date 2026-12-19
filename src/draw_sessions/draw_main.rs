@@ -1,14 +1,16 @@
 use std::vec;
 
 use ratatui::{
-    Frame,
-    layout::{Alignment, Constraint, Layout, Rect}, 
-    style::{Color, Style}, 
-    text::{Line, Span}, 
-    widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
+    Frame, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style, Styled}, text::{Line, Span}, widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
 };
 
-use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, MainState, NewApp, Screen, WalletOfMonths};
+use crate::my_app::{
+    FinancialTransation, 
+    MONTHS_IN_YEAR, 
+    MainState, 
+    NewApp, 
+    Screen, 
+};
 
 //Cuidado! no draw as coisas vao ficar sendo calculadas 60 vezes por segundo, evite
 // chamar funcoes de calculo aqui! se nao vai contra a otimizacao!
@@ -97,7 +99,8 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
         Constraint::Length(1),
     ]).areas(inner_area);
 
-    //Desenhando as colunas a partir daqui;
+    //Desenhando as colunas a partir daqui, esse eh a principal visualizacao da nossa
+    // tabela!
     let rows = transations.iter()
         .map(|f| {
             let is_positive = f.value >= 0.0;
@@ -111,10 +114,18 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
             let date_str = format!(" {:02}/{:02} ", f.date, month);
             let desc_str = format!(" {}", f.description);
 
+            let cat_str = if f.category.is_empty() {
+                String::from(" - ")
+            } else {
+                format!(" @{} ", f.category)
+            };
+
             Row::new(vec![
                 Cell::from(value_str).style(Style::default().fg(value_color)),
                 Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
                 Cell::from(date_str).style(Style::default().fg(SANDY_BROWN)),
+                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
+                Cell::from(cat_str).style(Style::default().fg(TUSCAN_SUN)),
                 Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
                 Cell::from(desc_str),
             ])
@@ -125,7 +136,9 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
         Constraint::Length(1),          //Separador;
         Constraint::Length(7),          //Data "25/11"
         Constraint::Length(1),          //Separador;
-        Constraint::Length(1),          //Descrição
+        Constraint::Length(16),         //Categoria do app aqui;
+        Constraint::Length(1),          //Novo separador;
+        Constraint::Fill(1),            //Descrição
     ];
 
     let table_format = Table::new(rows, widths).column_spacing(0);

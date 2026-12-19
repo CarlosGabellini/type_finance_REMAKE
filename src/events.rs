@@ -6,12 +6,12 @@ use ratatui::crossterm::event::{
     KeyModifiers
 };
 
-use crate::my_app::{
+use crate::{luacmd::{LuaParser, ParseCommand}, my_app::{
     InputMode, 
     MainState::{self, Normal}, 
     NewApp, 
     Screen
-};
+}};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
     if let Event::Key(new_key) = event::read()? {
@@ -148,9 +148,42 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
             }
 
             KeyCode::Char(c) => { input.push(c); }
-            
-            _ => {}
+
+            KeyCode::Enter => {
+                let cmd_text = input.clone();
+                enter_command_lua(my_new_app, &cmd_text)?;
+                my_new_app.screen = Screen::Main(Normal);
+            }
+
+            _ => {},
         }
+    }
+
+    Ok(())
+}
+
+fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()> {
+
+    let parser = LuaParser::new()
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, 
+            error.to_string()))?;
+
+    match parser.parse(input) {
+        ParseCommand::Add { value, category, date, description,} => {
+            if let Some(month) = &mut my_new_app.current_month {
+                //Coracao da logica para entrar uma nova transacao;
+                month.add_new_transation(value, date);
+                month.add_descrition(description);
+
+                if let Some(last) = month.financial_transations.last_mut() {
+                    last.category = category;
+                }
+            }
+        },
+
+        ParseCommand::Err(_msg) => {},
+
+        _ => {}
     }
 
     Ok(())

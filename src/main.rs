@@ -6,6 +6,7 @@ mod my_app;
 mod events;
 mod utils;
 mod draw_sessions;
+mod luacmd;
 
 fn run_the_program(terminal: &mut DefaultTerminal, new_app: &mut NewApp) -> std::io::Result<()> {
     while !new_app.should_quit {
