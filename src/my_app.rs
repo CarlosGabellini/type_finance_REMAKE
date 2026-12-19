@@ -1,10 +1,7 @@
-//The beggin;
-
-use std::error::Error;
+//The logic of the app here;
 
 use bincode::{Decode, Encode};
 use ratatui::widgets::ListState;
-use time::{Date};
 
 use crate::{my_app::Screen::WelcomeYear, utils::{self}};
 
@@ -37,8 +34,9 @@ pub struct NewApp {
     pub should_quit: bool,
     pub screen: Screen,
     pub see_years: Vec<i16>,
-    pub the_main_year: Option<NewFilesSupport>,
     pub year_state: ListState,
+    pub current_month: Option<WalletOfMonths>,      //Lazy loading, mechendo com meses;
+    
 
     pub new_welcome: WelcomeYInput,     //Para a tela de inicio;
 }
@@ -49,25 +47,17 @@ pub struct WelcomeYInput {
 }
 
 #[derive(Debug, Clone, Encode, Decode)]
-pub struct NewFilesSupport {
-    pub year: i16,
-    pub wallet_of_months: Vec<WalletOfMonths>,
-}
-
-#[derive(Debug, Clone, Encode, Decode)]
 pub struct WalletOfMonths {
     pub month: u8,
     pub initial_balance: f64,
     pub final_balance: f64,
     pub financial_transations: Vec<FinancialTransation>,
-    pub next_id: u32,           //This is better because every month have your own id counter.
 }
 
 #[derive(Debug, Clone, Encode, Decode)]
 pub struct FinancialTransation {
     pub value: f64,
-    #[bincode(with_serde)]
-    pub date: Date,
+    pub date: u8,
     pub description: String,
     pub id: u32,
     pub category: String,
@@ -81,9 +71,9 @@ impl NewApp {
         Self {
             should_quit: false,
             screen: WelcomeYear,
-            see_years: Vec::new(),
-            the_main_year: None,
             year_state,
+            current_month: None,
+            see_years: Vec::new(),
 
             //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
             new_welcome: WelcomeYInput { 
@@ -93,36 +83,41 @@ impl NewApp {
         }
     }
 
-    pub fn set_the_main_year(&mut self, year: i16) -> Result<(), Box<dyn Error>> {
-        let full_path = utils::way_bin_cache()?.join(format!("bincode-{}.bin", year));
+    //Nessa funcao vamos carregar o ano com o primeiro mes por enquanto;
+    pub fn open_the_year(&mut self, year: i16) -> 
+    Result<(), Box<dyn std::error::Error>> {
+        self.load_the_month(year, 1)
+    }
 
-        if full_path.exists() {
-            let loaded = utils::loading_the_file(year)?;
-            self.the_main_year = Some(loaded);
+
+    pub fn load_the_month(&mut self, year: i16, month: u8) -> 
+    Result<(), Box<dyn std::error::Error>> {
+
+        //Basicamente isso daqui limita o valor entre 1 e 12,
+        // funciona como se fosse um if else simples;
+        let clamped_month = month.clamp(1, 12);
+
+        let month_path = utils::way_bin_cache()?
+            .join(format!("bincode-{}-{:02}.bin", year, clamped_month));
+
+        let loaded_month = if month_path.exists() {
+            utils::loading_the_month(year, clamped_month)?
         } else {
-            self.the_main_year = Some(NewFilesSupport::new(year));
-            utils::save_the_file(self)?;
-        }
+            let mut new_month = WalletOfMonths::new();
+            new_month.month = clamped_month;
+            new_month
+        };
 
-        //Ja faz automaticamente para ambas as funcoes do events.rs a criacao;
-        if let Some(year_data) = &mut self.the_main_year {
-            if year_data.wallet_of_months.is_empty() {
-                let mut first_month = WalletOfMonths::new();
-                first_month.next_month();
-                year_data.wallet_of_months.push(first_month);
-            }
+        self.current_month = Some(loaded_month);
+        Ok(())
+    }
+
+    pub fn save_current_month(&self, year: i16) -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(month_data) = &self.current_month {
+            utils::save_the_month(year, month_data)?;
         }
 
         Ok(())
-    }
-}
-
-impl NewFilesSupport {
-    pub fn new(chose_year: i16) -> Self {
-        Self {
-            year: chose_year,
-            wallet_of_months: Vec::new(),
-        }
     }
 }
 
@@ -133,7 +128,6 @@ impl WalletOfMonths {
             initial_balance: 0.0, 
             final_balance: 0.0,
             financial_transations: Vec::new(),
-            next_id: 1,
         }
     }
 
@@ -145,12 +139,9 @@ impl WalletOfMonths {
         }
     }
 
-    pub fn add_new_transation(&mut self, value: f64, date: Date) {
-        let new_id = self.next_id;
-        self.next_id += 1;
-        self.financial_transations.push(FinancialTransation::new(value, date, new_id));
-
-
+    pub fn add_new_transation(&mut self, value: f64, date: u8) {
+        self.financial_transations.push(FinancialTransation::new(value, date));
+        
         //Colocando o calculo aqui para nao ficar se repetindo no Draw a 60 vezes;
         self.final_balance = self.calculate_final_balance();
     }
@@ -160,7 +151,7 @@ impl WalletOfMonths {
             last.new_description(description);
         }
     }
-
+    
     pub fn calculate_final_balance(&self) -> f64 {
         let my_finances_transations = &self.financial_transations;
 
@@ -169,18 +160,18 @@ impl WalletOfMonths {
             .fold(self.initial_balance, |total, f| 
                 utils::arredondamento_2dig(total) + utils::arredondamento_2dig(f.value)
             );
-
+        
         utils::arredondamento_2dig(sum_finances)
     }
 }
 
 impl FinancialTransation {
-    pub fn new(value: f64, date: Date, new_id: u32) -> Self {
+    pub fn new(value: f64, my_date: u8) -> Self {
         Self { 
             value: utils::arredondamento_2dig(value), 
-            date, 
+            date: my_date, 
             description: String::from(""), 
-            id: new_id,
+            id: 1,
             category: String::new(),
         }
     }

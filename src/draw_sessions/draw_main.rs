@@ -8,7 +8,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
 };
 
-use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, MainState, NewApp, Screen};
+use crate::my_app::{FinancialTransation, MONTHS_IN_YEAR, MainState, NewApp, Screen, WalletOfMonths};
 
 //Cuidado! no draw as coisas vao ficar sendo calculadas 60 vezes por segundo, evite
 // chamar funcoes de calculo aqui! se nao vai contra a otimizacao!
@@ -29,14 +29,22 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
     ]).areas(frame.area());
 
 
-    //Outra forma de desempacotar um Option<()>
-    let Some(the_main_year) = &my_new_app.the_main_year else { return };
+    let Some(current_month) = &my_new_app.current_month else { return; };
 
-    //Desempacotando o primeiro mes, na qual sempre comeca por ele;
-    let Some(current_month) = the_main_year.wallet_of_months
-        .get(0) else { return };
+    //Pegar o ano selecionado na lista;
+    let start = my_new_app.see_years.len().saturating_sub(3);
+    
+    let year = my_new_app
+        .year_state
+        .selected()
+        .and_then(|i| my_new_app.see_years.get(i + start))
+        .copied()
+        .unwrap_or(0);
 
+    let month_idx = (current_month.month.saturating_sub(1) as usize).min(11);
 
+    let my_transations = &current_month.financial_transations;
+    
     //-------------------------------------------------------------------------------
     // A partir daqui nao fazemos mais operacoes, somente mostramos o que tem na tela.
 
@@ -47,7 +55,7 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
     
     let top_of_main = Paragraph::new(Line::from(vec![
         Span::styled("type-finance-REMAKE", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(format!(" :: {} / {}", the_main_year.year,  MONTHS_IN_YEAR[0]))
+        Span::raw(format!(" :: {} / {}", year,  MONTHS_IN_YEAR[month_idx]))
     ])).alignment(Alignment::Center);
 
     let balance_color = if current_month.final_balance >= 0.0 { VERDIGRIS }
@@ -65,12 +73,13 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
 
     frame.render_widget(top_of_main, divide_top_left);
     frame.render_widget(title_right, divide_top_right);
-
-    draw_the_middle(frame, middle, &current_month.financial_transations);
+    
+    draw_the_middle(frame, middle, my_transations, current_month.month);
     draw_the_below(frame, my_new_app, bellow);
 }
 
-fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransation]) {
+fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransation],
+    month: u8) {
 
     let new_outer_block = Block::default()
         .borders(Borders::all())
@@ -99,7 +108,7 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
             //Alinhamento visual do valor;
             let value_str = format!(" {}${:.2}", sign_of_value, f.value);
-            let date_str = format!(" {:02}/{:02} ", f.date.day(), f.date.month() as u8);
+            let date_str = format!(" {:02}/{:02} ", f.date, month);
             let desc_str = format!(" {}", f.description);
 
             Row::new(vec![

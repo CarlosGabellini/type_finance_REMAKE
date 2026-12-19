@@ -1,8 +1,17 @@
 //Here is the main funcion of events;
 
-use ratatui::crossterm::event::{self, Event::{self}, KeyCode, KeyModifiers};
+use ratatui::crossterm::event::{
+    self, Event::{self}, 
+    KeyCode, 
+    KeyModifiers
+};
 
-use crate::my_app::{InputMode, MainState::{self, Normal}, NewApp, Screen};
+use crate::my_app::{
+    InputMode, 
+    MainState::{self, Normal}, 
+    NewApp, 
+    Screen
+};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
     if let Event::Key(new_key) = event::read()? {
@@ -57,9 +66,9 @@ pub fn extract_the_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
 
     //Condicao importante para nao ocorrer o bug de abrir o ano errado pelo indice;
     if let Some(&year) = my_new_app.see_years.get(index + start) {
-        my_new_app.set_the_main_year(year)
-            .map_err(|err| std::io::Error::new
-                (std::io::ErrorKind::Other, err.to_string()))?;
+        my_new_app.open_the_year(year)
+            .map_err(|err| std::io::Error::new(
+                std::io::ErrorKind::Other, err.to_string()))?;
 
         my_new_app.screen = Screen::Main(Normal);
     }
@@ -68,21 +77,44 @@ pub fn extract_the_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
 }
 
 pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> {
-    let parts: Vec<&str> = my_new_app.new_welcome.command_input.trim()
+    let parts: Vec<&str> = my_new_app
+        .new_welcome
+        .command_input
+        .trim()
         .split_whitespace()
         .collect();
 
     if parts.len() == 2 && parts[0] == "cr" {
         if let Ok(put_year) = parts[1].parse::<i16>() {
-            //Cria o arquivo da struct NewFile support;
-            // Salvar no disco como utils::save_the_file;
-            // Abre direto na tela do Screen::Main;
 
-            match my_new_app.set_the_main_year(put_year) {
-                Ok(_) => my_new_app.screen = Screen::Main(Normal),
-                Err(err) => return Err(std::io::Error::new
-                    (std::io::ErrorKind::Other, err.to_string())),
+            //Basicamente ele carrega o mes na memoria ram, e se nao tiver
+            // ele cria, alem de salvar o mes;
+
+            //Entra primeiramente no mes de janeiro;
+            my_new_app.load_the_month(put_year, 1_u8)
+                .map_err(|err| std::io::Error::new(
+                    std::io::ErrorKind::Other, err.to_string()))?;
+
+            my_new_app.save_current_month(put_year)
+                .map_err(|err| std::io::Error::new(
+                    std::io::ErrorKind::Other, err.to_string()))?;
+
+            //Se voltar para a tela principal, os anos estarao organizados;
+            if !my_new_app.see_years.contains(&put_year) {
+                my_new_app.see_years.push(put_year);
+                my_new_app.see_years.sort();
             }
+
+            //Apontar para o ano que acabamos de criar;
+            let start = my_new_app.see_years.len().saturating_sub(3);
+            if let Some(pos) = my_new_app.see_years.iter()
+                .position(|&y| y == put_year) {
+                    let visible_idx = pos.saturating_sub(start);
+                    my_new_app.year_state.select(Some(visible_idx));
+                }
+
+            my_new_app.new_welcome.input_mode = InputMode::Normal;
+            my_new_app.screen = Screen::Main(Normal);
         }
     }
 
@@ -99,10 +131,9 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
             KeyCode::Char(':') | KeyCode::Char('i') => {
                 *state = MainState::Command(String::new());
             }
-    
-            KeyCode::Char('q') => {
-                my_new_app.should_quit = true;
-            }
+
+            //Colocando a opcao de voltar ao menu;
+            KeyCode::Esc => { my_new_app.screen = Screen::WelcomeYear; },
     
             _ => {}
         }

@@ -34,6 +34,9 @@ fn main() -> std::io::Result<()> {
     let mut new_terminal = ratatui::init();
 
     let the_result = run_the_program(&mut new_terminal, &mut new_app_program);
+
+    //Basicamente isso daqui eh para o terminal voltar ao normal em qualquer
+    // circunstancia;
     ratatui::restore();
 
     the_result
