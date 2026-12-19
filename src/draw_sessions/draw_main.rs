@@ -1,7 +1,10 @@
 use std::vec;
 
 use ratatui::{
-    Frame, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style, Styled}, text::{Line, Span}, widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
+    Frame, layout::{Alignment, Constraint, Layout, Rect}, 
+    style::{Color, Style}, 
+    text::{Line, Span}, 
+    widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
 };
 
 use crate::my_app::{
@@ -110,9 +113,10 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
             let sign_of_value = if is_positive { "+" } else { "-" };
 
             //Alinhamento visual do valor;
-            let value_str = format!(" {}${:.2}", sign_of_value, f.value);
+            let value_str = format!(" {}${:.2}", sign_of_value, f.value.abs());
             let date_str = format!(" {:02}/{:02} ", f.date, month);
             let desc_str = format!(" {}", f.description);
+            let my_id = format!(" {:02}", f.id);
 
             let cat_str = if f.category.is_empty() {
                 String::from(" - ")
@@ -121,6 +125,8 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
             };
 
             Row::new(vec![
+                Cell::from(my_id).style(Style::default().fg(SANDY_BROWN)),
+                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
                 Cell::from(value_str).style(Style::default().fg(value_color)),
                 Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
                 Cell::from(date_str).style(Style::default().fg(SANDY_BROWN)),
@@ -132,6 +138,8 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
         });
 
     let widths = [
+        Constraint::Length(4),          //id das nossas transacoes;
+        Constraint::Length(1),          //Separador;
         Constraint::Length(15),         //Aqui vai ser o valor do app;
         Constraint::Length(1),          //Separador;
         Constraint::Length(7),          //Data "25/11"

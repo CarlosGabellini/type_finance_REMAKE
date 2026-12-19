@@ -181,9 +181,22 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
             }
         },
 
+        ParseCommand::Save => {
+            let start = my_new_app.see_years.len().saturating_sub(3);
+
+            if let Some(&idx_year) = my_new_app
+                .year_state
+                .selected()
+                .and_then(|n| my_new_app.see_years.get(start + n)) {
+                    my_new_app.save_current_month(idx_year)
+                        .map_err(|error| std::io::Error::new(
+                            std::io::ErrorKind::Other, error.to_string()))?;
+                }
+        },
+        
         ParseCommand::Err(_msg) => {},
 
-        _ => {}
+        _ => {},
     }
 
     Ok(())

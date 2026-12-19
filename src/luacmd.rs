@@ -13,6 +13,7 @@ pub enum ParseCommand {
         description: String,
     },
 
+    Save,
     Err(String),
 }
 
@@ -61,6 +62,7 @@ impl LuaParser {
                 }),
 
             "err" => Ok(ParseCommand::Err(table.get(2)?)),
+            "save" => Ok(ParseCommand::Save),
             other => Ok(ParseCommand::Err(format!("Not a command!"))),
         }
     }

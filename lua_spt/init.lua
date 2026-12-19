@@ -44,6 +44,8 @@ function parse(input)
 
     if cmd == "add" then
         return parse_add(args)
+    elseif cmd == "save" then
+        return { "save" }       --Retorna sempre com chaves {}, se nao nem funfa;
     end
 
     return {"err", "not a command!"}
