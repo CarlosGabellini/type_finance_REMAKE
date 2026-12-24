@@ -17,8 +17,8 @@ pub fn arredondamento_2dig(valor: f64) -> f64 {
 }
 
 ///Returns the path to the cache directory of the application.
-pub fn way_bin_cache() -> io::Result<PathBuf> {
-    let mut directory_of_my_app = dirs::cache_dir()
+pub fn way_bin_data() -> io::Result<PathBuf> {
+    let mut directory_of_my_app = dirs::data_dir()
         .ok_or_else(|| io::ErrorKind::NotFound)?;
 
     //Extremamente importante ser o remake para nao confundir com o original;
@@ -29,11 +29,28 @@ pub fn way_bin_cache() -> io::Result<PathBuf> {
     Ok(directory_of_my_app)
 }
 
+pub fn directory_of_years(year: i16) -> io::Result<PathBuf> {
+    let mut directory_of_app = way_bin_data()?;
+
+    //Adicionando os anos a partir daqui;
+    let name_of_new_directory = format!("year-{}", year);
+    directory_of_app.push(name_of_new_directory);
+
+    //Se ja existir ou criar tanto faz;
+    fs::create_dir_all(&directory_of_app)?;
+    Ok(directory_of_app)
+}
+
+//Alias para nao deixar muito verboso;
+fn month_file_path(year: i16, month: u8) -> io::Result<PathBuf> {
+    let dir = directory_of_years(year)?;
+    Ok(dir.join(format!("bincode-{}-{:02}.bin", year, month)))
+}
+
 /// Save the file in way of full path, using bincode to serialize the data.
-pub fn save_the_month(year: i16, month_data: &WalletOfMonths) -> Result<(), Box<dyn std::error::Error>> {
-    let directory_of_my_app = way_bin_cache()?;
-    let name_of_file = format!("bincode-{}-{:02}.bin", year, month_data.month);
-    let full_path_app = directory_of_my_app.join(name_of_file);
+pub fn save_the_month(year: i16, month_data: &WalletOfMonths) -> 
+Result<(), Box<dyn std::error::Error>> {
+    let full_path_app = month_file_path(year, month_data.month)?;
     
     let aarq = OpenOptions::new()
         .write(true)
@@ -53,28 +70,20 @@ pub fn save_the_month(year: i16, month_data: &WalletOfMonths) -> Result<(), Box<
 }
 
 pub fn find_the_files() -> Result<Vec<i16>, Box<dyn std::error::Error>> {
-    let the_directory = way_bin_cache()?;
+    let the_directory = way_bin_data()?;
     let mut my_files: Vec<i16> = Vec::with_capacity(5);
 
     for entry in fs::read_dir(the_directory)? {
         let entry = entry?;
         let path = entry.path();
 
-        if path.is_file() {
-
-            if let Some(file_name) = path.file_name().and_then(|f| f.to_str()) {
-                if let Some(rest) = file_name
-                    .strip_prefix("bincode-")
-                    .and_then(|f| f.strip_suffix(".bin"))
-
-                {
-                    if let Some((year_str, _)) = rest.split_once('-') {
-                        if let Ok(year) = year_str.parse::<i16>() {
-                            my_files.push(year);
-                        }
+        if path.is_dir() {
+            if let Some(dir_name) = path.file_name().and_then(|n| n.to_str()) {
+                if let Some(year_str) = dir_name.strip_prefix("year-") {
+                    if let Ok(year14) = year_str.parse::<i16>() {
+                        my_files.push(year14);
                     }
                 }
-                
             }
         }
     }
@@ -88,12 +97,7 @@ pub fn find_the_files() -> Result<Vec<i16>, Box<dyn std::error::Error>> {
 pub fn loading_the_month(year: i16, month: u8) -> 
 Result<WalletOfMonths, Box<dyn std::error::Error>> {
 
-    let directory_of = way_bin_cache()?;
-    let name_of_file = format!("bincode-{}-{:02}.bin", year, month);
-
-    //directory_of ainda existe, a gente somente cria uma nova variavel
-    // com um novo caminho;
-    let full_path = directory_of.join(name_of_file);
+    let full_path = month_file_path(year, month)?;
 
     let aarq = OpenOptions::new()
         .read(true)
@@ -109,4 +113,19 @@ Result<WalletOfMonths, Box<dyn std::error::Error>> {
         new_config_0)?;
 
     Ok(loader)
+}
+
+///Criando todos os meses de uma vez, fica melhor para arquitetura.
+pub fn create_all_months(year: i16) -> Result<(), Box<dyn std::error::Error>> {
+    for month_created in 1..=12_u8 {
+        let path = month_file_path(year, month_created)?;
+
+        if !path.exists() {
+            let mut empty_month = WalletOfMonths::new();
+            empty_month.month = month_created;
+            save_the_month(year, &empty_month)?;
+        }
+    }
+
+    Ok(())
 }

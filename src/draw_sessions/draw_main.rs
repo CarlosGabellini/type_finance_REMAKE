@@ -173,17 +173,44 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 }
 
 fn draw_the_below(frame: &mut Frame, my_app: &NewApp, area: Rect) {
-
+    
     let new_line = match &my_app.screen {
-        Screen::Main(MainState::Command(input)) => Line::from(vec![
-            Span::styled(" > ", Style::default().fg(VERDIGRIS)),
-            Span::raw(input.as_str()),
-            Span::styled("█", Style::default().fg(CHARCOAL_BLUE)),
-        ]),
+        
+        Screen::Main(MainState::Command { input, cursor }) => {
+            // Converte o índice de caracteres para índice de byte (seguro para acentos/UTF-8)
+            let byte_idx = input
+                .char_indices()
+                .nth(*cursor as usize)
+                .map(|(i, _)| i)
+                .unwrap_or(input.len());
+
+            let before = &input[..byte_idx];
+            let rest = &input[byte_idx..];
+
+            let mut chars = rest.chars();
+            let cursor_char = chars
+                .next()
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| " ".to_string());
+            let after = chars.as_str();
+
+            Line::from(vec![
+                Span::styled(" > ", Style::default().fg(VERDIGRIS)),
+                Span::raw(before),
+                Span::styled(
+                    cursor_char,
+                    Style::default().bg(CHARCOAL_BLUE).fg(TUSCAN_SUN),
+                ),
+                Span::raw(after),
+            ])
+        }
 
         _ => Line::from(vec![
             Span::styled(" > ", Style::default().fg(TUSCAN_SUN)),
-            Span::styled(" Press [i] or [:] to type a command!", Style::default().fg(VERDIGRIS)),
+            Span::styled(
+                " Press [i] or [:] to type a command!",
+                Style::default().fg(VERDIGRIS),
+            ),
         ]),
     };
 

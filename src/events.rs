@@ -49,6 +49,9 @@ pub fn welcome_year_events(new_app: &mut NewApp, key: KeyCode) -> std::io::Resul
         InputMode::Command => match key {
             KeyCode::Char(':') => new_app.new_welcome.input_mode = InputMode::Normal,
 
+            //Adicionando a tecla esc aqui para mais uma alternativa;
+            KeyCode::Esc => new_app.new_welcome.input_mode = InputMode::Normal,
+
             //Nao me pergunte por que sem as chaves isso daqui nao funciona;
             KeyCode::Backspace => { new_app.new_welcome.command_input.pop(); },
             KeyCode::Char(c) => new_app.new_welcome.command_input.push(c),
@@ -90,15 +93,12 @@ pub fn execute_command_for_year(my_new_app: &mut NewApp) -> std::io::Result<()> 
             //Basicamente ele carrega o mes na memoria ram, e se nao tiver
             // ele cria, alem de salvar o mes;
 
-            //Entra primeiramente no mes de janeiro;
-            my_new_app.load_the_month(put_year, 1_u8)
-                .map_err(|err| std::io::Error::new(
-                    std::io::ErrorKind::Other, err.to_string()))?;
-
-            my_new_app.save_current_month(put_year)
-                .map_err(|err| std::io::Error::new(
-                    std::io::ErrorKind::Other, err.to_string()))?;
-
+            //Atualizando o comando cr para criar os meses corretamente, e nao 
+            // prescisar chamar o primeiro diretamente.
+            my_new_app.open_the_year(put_year)
+                .map_err(|err| 
+                    std::io::Error::new(std::io::ErrorKind::Other, err.to_string()))?;
+            
             //Se voltar para a tela principal, os anos estarao organizados;
             if !my_new_app.see_years.contains(&put_year) {
                 my_new_app.see_years.push(put_year);
@@ -129,7 +129,10 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
         MainState::Normal => match chave_code {
             //Ambos conseguem abrir a linha de comando;
             KeyCode::Char(':') | KeyCode::Char('i') => {
-                *state = MainState::Command(String::new());
+                *state = MainState::Command {
+                    input: String::new(),
+                    cursor: 0,
+                }
             }
 
             //Colocando a opcao de voltar ao menu;
@@ -138,24 +141,49 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
             _ => {}
         }
 
-        MainState::Command(input) => match chave_code {
+        MainState::Command { input, cursor } => match chave_code {
             KeyCode::Esc => {
                 *state = MainState::Normal;
             }
 
-            KeyCode::Backspace => {
-                input.pop();
+            KeyCode::Left => {
+                *cursor = cursor.saturating_sub(1);
             }
 
-            KeyCode::Char(c) => { input.push(c); }
+            KeyCode::Right => {
+                let len = input.chars().count() as u32;
+                if *cursor < len {
+                    *cursor += 1;
+                }
+            }
+
+            KeyCode::Backspace => {
+                if *cursor > 0 {
+                    if let Some((byte_idx, _)) = input.char_indices().nth(*cursor as usize - 1) {
+                        input.remove(byte_idx);
+                        *cursor -= 1 as u32;
+                    }
+                }
+            }
+
+            KeyCode::Char(c) => {
+                let byte_idx = input
+                    .char_indices()
+                    .nth(*cursor as usize)
+                    .map(|(i, _)| i)
+                    .unwrap_or(input.len());
+
+                input.insert(byte_idx, c);
+                *cursor += 1;
+            }
 
             KeyCode::Enter => {
-                let cmd_text = input.clone();
-                enter_command_lua(my_new_app, &cmd_text)?;
+                let cmd_text_area = input.clone();
+                enter_command_lua(my_new_app, &cmd_text_area)?;
                 my_new_app.screen = Screen::Main(Normal);
             }
 
-            _ => {},
+            _ => {}
         }
     }
 
@@ -167,7 +195,7 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
     let parser = LuaParser::new()
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, 
             error.to_string()))?;
-
+    
     match parser.parse(input) {
         ParseCommand::Add { value, category, date, description,} => {
             if let Some(month) = &mut my_new_app.current_month {

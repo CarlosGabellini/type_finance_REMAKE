@@ -27,7 +27,10 @@ pub const MONTHS_IN_YEAR: [&str; 12] = [
 #[derive(Debug, PartialEq, Clone)]
 pub enum MainState {
     Normal,
-    Command(String), //Vamos fazer todos os nossos comandos por esse enum;
+    Command {
+        input: String,
+        cursor: u32,
+    }
 }
 
 #[derive(Debug, PartialEq, Clone)] //Agora entendo por que devo usar isso;
@@ -63,6 +66,7 @@ pub struct WalletOfMonths {
     pub initial_balance: f64,
     pub final_balance: f64,
     pub financial_transations: Vec<FinancialTransation>,
+    pub next_id: u32,
 }
 
 #[derive(Debug, Clone, Encode, Decode)]
@@ -96,29 +100,24 @@ impl NewApp {
 
     //Nessa funcao vamos carregar o ano com o primeiro mes por enquanto;
     pub fn open_the_year(&mut self, year: i16) -> Result<(), Box<dyn std::error::Error>> {
+        //Aqui vai chamar a funcao para carregar ou criar os 12 meses, basicamente
+        // verificamos sempre se os 12 meses existem no diretorio;
+
+        utils::create_all_months(year)?;
         self.load_the_month(year, 1)
     }
 
-    pub fn load_the_month(
-        &mut self,
-        year: i16,
-        month: u8,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn load_the_month(&mut self, year: i16, month: u8) -> 
+    Result<(), Box<dyn std::error::Error>> {
         //Basicamente isso daqui limita o valor entre 1 e 12,
         // funciona como se fosse um if else simples;
         let clamped_month = month.clamp(1, 12);
+        let loaded_month = utils::loading_the_month(year, clamped_month)?;
 
-        let month_path =
-            utils::way_bin_cache()?.join(format!("bincode-{}-{:02}.bin", year, clamped_month));
-
-        let loaded_month = if month_path.exists() {
-            utils::loading_the_month(year, clamped_month)?
-        } else {
-            let mut new_month = WalletOfMonths::new();
-            new_month.month = clamped_month;
-            new_month
-        };
-
+        //Agora nao prescisamos checar se existe mais, simplesmente
+        // criamos os arquivos dos 12 meses de uma vez, a transicao
+        // fica bem mais facil.
+        
         self.current_month = Some(loaded_month);
         Ok(())
     }
@@ -138,6 +137,7 @@ impl WalletOfMonths {
             month: 0,
             initial_balance: 0.0,
             final_balance: 0.0,
+            next_id: 0,
             financial_transations: Vec::new(),
         }
     }
@@ -152,14 +152,14 @@ impl WalletOfMonths {
 
     pub fn add_new_transation(&mut self, value: f64, date: u8) {
         //Calculando o id antes de dar o push para uma nova transacao;
-        let new_id = catch_new_id(self);
-
+        
+        self.next_id += 1;
         //-----------------------------------------------------------------
         // A partir daqui podemos dar um push e fazer uma nova transacao;
         //-----------------------------------------------------------------
 
         self.financial_transations
-            .push(FinancialTransation::new(value, date, new_id));
+            .push(FinancialTransation::new(value, date, self.next_id));
 
         //Colocando o calculo aqui para nao ficar se repetindo no Draw a 60 vezes;
         self.final_balance = self.calculate_final_balance();
@@ -177,8 +177,8 @@ impl WalletOfMonths {
         //O coracao da soma e do calculo final aqui!
         let sum_finances: f64 = my_finances_transations
             .iter()
-            .fold(self.initial_balance, |total, f| {
-                utils::arredondamento_2dig(total) + utils::arredondamento_2dig(f.value)
+            .fold(utils::arredondamento_2dig(self.initial_balance), |total, f| {
+                utils::arredondamento_2dig(total + utils::arredondamento_2dig(f.value))
             });
 
         utils::arredondamento_2dig(sum_finances)
@@ -199,22 +199,4 @@ impl FinancialTransation {
     pub fn new_description(&mut self, description: String) {
         self.description = description;
     }
-}
-
-///Retorna o maior ID para colocarmos na proxima transacao, percorre o vetor inteiro,
-/// a
-fn catch_new_id(wallet: &WalletOfMonths) -> u32 {
-    //Vamos colocar um novo ID a partir daqui!
-
-    let mut new_id: u32 = 0;
-
-    for financial in &wallet.financial_transations {
-        if new_id < financial.id {
-            new_id = financial.id;
-        } else {
-            continue;
-        }
-    }
-
-    new_id + 1
 }
