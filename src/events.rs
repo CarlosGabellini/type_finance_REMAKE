@@ -1,9 +1,7 @@
 //Here is the main funcion of events;
 
 use ratatui::crossterm::event::{
-    self, Event::{self}, 
-    KeyCode, 
-    KeyModifiers
+    self, Event::{self}, KeyCode, KeyModifiers, MouseEventKind
 };
 
 use crate::{luacmd::{LuaParser, ParseCommand}, my_app::{
@@ -14,19 +12,47 @@ use crate::{luacmd::{LuaParser, ParseCommand}, my_app::{
 }};
 
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
-    if let Event::Key(new_key) = event::read()? {
+    match event::read()? {
+        Event::Key(new_key) => {
+            if new_key.code == KeyCode::Char('q')
+                && new_key.modifiers.contains(KeyModifiers::CONTROL) {
+                new_app.should_quit = true;
+                return Ok(());
+            }
 
-        //Teclas globais que valem em qualquer lugar;
-        if new_key.code == KeyCode::Char('q') && new_key.modifiers
-            .contains(KeyModifiers::CONTROL) {
-            new_app.should_quit = true;
-            return Ok(());
+            match new_app.screen {
+                Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
+                Screen::Main(_) => events_on_the_main(new_app, new_key.code)?,
+            }
         }
 
-        match new_app.screen {
-            Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
-            Screen::Main(_) => events_on_the_main(new_app, new_key.code)?,
+        Event::Mouse(mouse) => {
+            if matches!(new_app.screen, Screen::Main(_)) {
+                let total = new_app
+                    .current_month
+                    .as_ref()
+                    .map(|m| m.financial_transations.len())
+                    .unwrap_or(0);
+
+                match mouse.kind {
+                    MouseEventKind::ScrollDown => {
+                        let offset = new_app.table_state.offset();
+                        if offset + 1 < total {
+                            *new_app.table_state.offset_mut() = offset + 1;
+                        }
+                    }
+                    
+                    MouseEventKind::ScrollUp => {
+                        let offset = new_app.table_state.offset();
+                        *new_app.table_state.offset_mut() = offset.saturating_sub(1);
+                    }
+                    
+                    _ => {}
+                }
+            }
         }
+
+        _ => {}
     }
 
     Ok(())
@@ -179,8 +205,10 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
 
             KeyCode::Enter => {
                 let cmd_text_area = input.clone();
+                input.clear();
+                *cursor = 0 as u32;
+                
                 enter_command_lua(my_new_app, &cmd_text_area)?;
-                my_new_app.screen = Screen::Main(Normal);
             }
 
             _ => {}

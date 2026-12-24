@@ -2,6 +2,11 @@ use ratatui::DefaultTerminal;
 
 use crate::{draw_sessions::navegate_in_screens, my_app::NewApp};
 
+use ratatui::crossterm::{
+    event::{DisableMouseCapture, EnableMouseCapture},
+    execute,
+};
+
 mod my_app;
 mod events;
 mod utils;
@@ -34,7 +39,13 @@ fn main() -> std::io::Result<()> {
     
     let mut new_terminal = ratatui::init();
 
+    //Habilitando a captura do mouse para visualizar varias transacoes melhor;
+    execute!(std::io::stdout(), EnableMouseCapture)?;
+
     let the_result = run_the_program(&mut new_terminal, &mut new_app_program);
+
+    //Desabilitando aqui quando o programa acaba;
+    execute!(std::io::stdout(), DisableMouseCapture)?;
 
     //Basicamente isso daqui eh para o terminal voltar ao normal em qualquer
     // circunstancia;

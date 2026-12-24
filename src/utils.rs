@@ -16,7 +16,9 @@ pub fn arredondamento_2dig(valor: f64) -> f64 {
     (valor * 100.0_f64).round() / 100.0_f64
 }
 
-///Returns the path to the cache directory of the application.
+///Retorna o caminho da pasta data, para guardamos os dados de nossa aplicacao,
+/// geralmente isso fica em .local/share/, deixamos la para reduzir o risco de
+/// apagar os nossos dados do disco
 pub fn way_bin_data() -> io::Result<PathBuf> {
     let mut directory_of_my_app = dirs::data_dir()
         .ok_or_else(|| io::ErrorKind::NotFound)?;

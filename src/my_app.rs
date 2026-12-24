@@ -1,7 +1,7 @@
 //The logic of the app here;
 
 use bincode::{Decode, Encode};
-use ratatui::widgets::ListState;
+use ratatui::widgets::{ListState, TableState};
 
 use crate::{
     my_app::Screen::WelcomeYear,
@@ -51,6 +51,7 @@ pub struct NewApp {
     pub see_years: Vec<i16>,
     pub year_state: ListState,
     pub current_month: Option<WalletOfMonths>, //Lazy loading, mechendo com meses;
+    pub table_state: TableState,
 
     pub new_welcome: WelcomeYInput, //Para a tela de inicio;
 }
@@ -89,6 +90,7 @@ impl NewApp {
             year_state,
             current_month: None,
             see_years: Vec::new(),
+            table_state: TableState::default().with_offset(0),
 
             //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
             new_welcome: WelcomeYInput {

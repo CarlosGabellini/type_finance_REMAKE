@@ -1,10 +1,7 @@
 use std::vec;
 
 use ratatui::{
-    Frame, layout::{Alignment, Constraint, Layout, Rect}, 
-    style::{Color, Style}, 
-    text::{Line, Span}, 
-    widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table}
+    Frame, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span}, widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table, TableState}
 };
 
 use crate::my_app::{
@@ -25,7 +22,7 @@ const TUSCAN_SUN: Color = Color::Rgb(233, 196, 106);
 const SANDY_BROWN: Color = Color::Rgb(244, 162, 97);
 const BURNT_PEACH: Color = Color::Rgb(231, 111, 81);
 
-pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
+pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
 
     let [top, middle, bellow] = Layout::vertical([
         Constraint::Length(1),         //Pequeno ajuste para o topo;
@@ -79,12 +76,16 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &NewApp) {
     frame.render_widget(top_of_main, divide_top_left);
     frame.render_widget(title_right, divide_top_right);
     
-    draw_the_middle(frame, middle, my_transations, current_month.month);
+    //Funcao com assinatura grande, por enquanto vamos deixar assim;
+    draw_the_middle(frame, middle, my_transations, 
+        current_month.month, &mut my_new_app.table_state);
+
+    
     draw_the_below(frame, my_new_app, bellow);
 }
 
 fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransation],
-    month: u8) {
+    month: u8, table_state: &mut TableState) {
 
     let new_outer_block = Block::default()
         .borders(Borders::all())
@@ -104,7 +105,7 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
     //Desenhando as colunas a partir daqui, esse eh a principal visualizacao da nossa
     // tabela!
-    let rows = transations.iter()
+    let new_rows = transations.iter()
         .map(|f| {
             let is_positive = f.value >= 0.0;
             let value_color = if is_positive { VERDIGRIS }
@@ -149,10 +150,6 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
         Constraint::Fill(1),            //Descrição
     ];
 
-    let table_format = Table::new(rows, widths).column_spacing(0);
-
-    frame.render_widget(table_format, table_area);
-
     let shortcuts = Line::from(vec![
         Span::raw(" "),
         Span::styled("[I]", Style::default().fg(TUSCAN_SUN)),
@@ -169,7 +166,10 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
         Span::raw(" quit "),
     ]);
 
-    frame.render_widget(Paragraph::new(shortcuts), shortcuts_area);
+    let new_table_format = Table::new(new_rows, widths).column_spacing(0);
+    
+    frame.render_stateful_widget(new_table_format, table_area, table_state);
+    frame.render_widget({Paragraph::new(shortcuts)}, shortcuts_area);
 }
 
 fn draw_the_below(frame: &mut Frame, my_app: &NewApp, area: Rect) {

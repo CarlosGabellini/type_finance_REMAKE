@@ -1,6 +1,5 @@
 use mlua::{Function, Lua, Table};
 
-
 //Basicamente esse arquivo aqui serve para a interpretacao em lua! Vamos criar
 // todos os nossos comandos a partir daqui agora! e depois conectar com lua.
 
