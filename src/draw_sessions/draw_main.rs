@@ -1,7 +1,20 @@
 use std::vec;
 
 use ratatui::{
-    Frame, layout::{Alignment, Constraint, Layout, Rect}, style::{Color, Style}, text::{Line, Span}, widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table, TableState}
+    Frame, 
+    layout::{Alignment, Constraint, Layout, Rect}, 
+    style::{Color, Style}, 
+    text::{Line, Span}, 
+    widgets::{
+        Block, 
+        BorderType, 
+        Borders, 
+        Cell, 
+        Paragraph, 
+        Row, 
+        Table, 
+        TableState
+    }
 };
 
 use crate::my_app::{
@@ -22,6 +35,8 @@ const TUSCAN_SUN: Color = Color::Rgb(233, 196, 106);
 const SANDY_BROWN: Color = Color::Rgb(244, 162, 97);
 const BURNT_PEACH: Color = Color::Rgb(231, 111, 81);
 
+///Desenha a tela principal onde vai mostrar as nossas tabelas e a linha de comando
+/// para comecarmos a fazer as nossas transacoes
 pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
 
     let [top, middle, bellow] = Layout::vertical([
@@ -45,11 +60,15 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
 
     let month_idx = (current_month.month.saturating_sub(1) as usize).min(11);
 
+    //Alias para as nossas transacoes que serao desenhadas e dimensionadas;
     let my_transations = &current_month.financial_transations;
     
     //-------------------------------------------------------------------------------
     // A partir daqui nao fazemos mais operacoes, somente mostramos o que tem na tela.
 
+    
+    //Divide a tela em 2 para mostrar tanto o saldo final quanto mostrar o mes e o
+    // ano selecionado
     let [divide_top_left, divide_top_right] = Layout::horizontal([
         Constraint::Fill(1),
         Constraint::Fill(1),

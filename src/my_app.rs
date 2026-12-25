@@ -4,8 +4,7 @@ use bincode::{Decode, Encode};
 use ratatui::widgets::{ListState, TableState};
 
 use crate::{
-    my_app::Screen::WelcomeYear,
-    utils::{self},
+    luacmd::LuaParser, my_app::Screen::WelcomeYear, utils::{self},
 };
 
 pub const MONTHS_IN_YEAR: [&str; 12] = [
@@ -52,6 +51,7 @@ pub struct NewApp {
     pub year_state: ListState,
     pub current_month: Option<WalletOfMonths>, //Lazy loading, mechendo com meses;
     pub table_state: TableState,
+    pub lua_parser: LuaParser,      //Criando a VM do lua a partir daqui;
 
     pub new_welcome: WelcomeYInput, //Para a tela de inicio;
 }
@@ -80,24 +80,26 @@ pub struct FinancialTransation {
 }
 
 impl NewApp {
-    pub fn new() -> Self {
+    pub fn new() -> Result<Self, mlua::Error> {
         let mut year_state = ListState::default();
         year_state.select(Some(0));
 
-        Self {
-            should_quit: false,
-            screen: WelcomeYear,
-            year_state,
-            current_month: None,
-            see_years: Vec::new(),
-            table_state: TableState::default().with_offset(0),
+        Ok(
+            Self {
+                should_quit: false,
+                screen: WelcomeYear,
+                year_state,
+                current_month: None,
+                see_years: Vec::new(),
+                table_state: TableState::default().with_offset(0),
+                lua_parser: LuaParser::new()?,
 
-            //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
-            new_welcome: WelcomeYInput {
+                //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
+                new_welcome: WelcomeYInput {
                 input_mode: InputMode::Normal,
                 command_input: String::new(),
             },
-        }
+        })
     }
 
     //Nessa funcao vamos carregar o ano com o primeiro mes por enquanto;
@@ -144,14 +146,6 @@ impl WalletOfMonths {
         }
     }
 
-    pub fn next_month(&mut self) {
-        if self.month >= 12 || self.month == 0 {
-            self.month = 1;
-        } else {
-            self.month += 1;
-        }
-    }
-
     pub fn add_new_transation(&mut self, value: f64, date: u8) {
         //Calculando o id antes de dar o push para uma nova transacao;
         
@@ -184,6 +178,25 @@ impl WalletOfMonths {
             });
 
         utils::arredondamento_2dig(sum_finances)
+    }
+
+    pub fn remove_the_id(&mut self, the_id: u32) -> bool {
+        let before_len = self.financial_transations.len();
+
+        //Basicamente esse iterador aqui somente permanece as structs
+        // que tem um ID diferente do especificado, e como id eh algo
+        // unico, a gente somente vai conseguir remover o id selecionado;
+        self.financial_transations.retain(
+            |f| f.id != the_id
+        );
+
+        let removed = self.financial_transations.len() < before_len;
+
+        if removed {
+            self.final_balance = self.calculate_final_balance();
+        }
+
+        removed
     }
 }
 

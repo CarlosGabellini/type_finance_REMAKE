@@ -4,7 +4,7 @@ use ratatui::crossterm::event::{
     self, Event::{self}, KeyCode, KeyModifiers, MouseEventKind
 };
 
-use crate::{luacmd::{LuaParser, ParseCommand}, my_app::{
+use crate::{luacmd::{ParseCommand}, my_app::{
     InputMode, 
     MainState::{self, Normal}, 
     NewApp, 
@@ -219,12 +219,8 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
 }
 
 fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()> {
-
-    let parser = LuaParser::new()
-        .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, 
-            error.to_string()))?;
     
-    match parser.parse(input) {
+    match my_new_app.lua_parser.parse(input) {
         ParseCommand::Add { value, category, date, description,} => {
             if let Some(month) = &mut my_new_app.current_month {
                 //Coracao da logica para entrar uma nova transacao;
@@ -251,6 +247,33 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
         },
         
         ParseCommand::Err(_msg) => {},
+        ParseCommand::Open(target_month) => {
+            let start = my_new_app.see_years.len().saturating_sub(3);
+
+            let year_selected = my_new_app
+                .year_state
+                .selected()
+                .and_then(|i| my_new_app.see_years.get(i + start))
+                .copied()
+                .unwrap_or(0);
+
+            my_new_app.save_current_month(year_selected)
+                .map_err(|err| std::io::Error::new(
+                    std::io::ErrorKind::Other, err.to_string()))?;
+
+            my_new_app.load_the_month(year_selected, target_month)
+                .map_err(|err| std::io::Error::new(
+                    std::io::ErrorKind::Other, err.to_string()))?;
+
+            //Essa funcao aqui retorna o mouse para a posicao inicial;
+            *my_new_app.table_state.offset_mut() = 0;
+        }
+
+        ParseCommand::Remove(the_id) => {
+            if let Some(the_month_current) = &mut my_new_app.current_month {
+                the_month_current.remove_the_id(the_id);
+            }
+        }
 
         _ => {},
     }

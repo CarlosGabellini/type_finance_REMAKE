@@ -13,6 +13,8 @@ pub enum ParseCommand {
     },
 
     Save,
+    Open(u8),
+    Remove(u32),
     Err(String),
 }
 
@@ -25,10 +27,23 @@ impl LuaParser {
     pub fn new() -> mlua::Result<Self> {
         let lua = Lua::new();
 
-        //include_str! basicamente embute no binario isso daqui;
-        let script = include_str!("../lua_spt/init.lua");
-        lua.load(script).exec()?;
+        let modules_scripts = [
+            ("transactions", include_str!("../lua_spt/transactions.lua")),
+            ("navegation", include_str!("../lua_spt/navegation.lua")),
+        ];
 
+        let package: Table = lua.globals().get("package")?;
+        let preload: Table = package.get("preload")?;
+
+        for (name, source) in modules_scripts {
+            let loader = lua.load(source).set_name(name).into_function()?;
+            preload.set(name, loader)?;
+        }
+
+        //Por ultimo, vamos iniciar o init.lua para carregar as nossas funcoes;
+        let init_lua_script = include_str!("../lua_spt/init.lua");
+        lua.load(init_lua_script).set_name("init").exec()?;
+        
         Ok( Self { lua })
     }
 
@@ -62,6 +77,8 @@ impl LuaParser {
 
             "err" => Ok(ParseCommand::Err(table.get(2)?)),
             "save" => Ok(ParseCommand::Save),
+            "open" => Ok(ParseCommand::Open(table.get(2)?)),
+            "remove" => Ok(ParseCommand::Remove(table.get(2)?)),
             other => Ok(ParseCommand::Err(format!("Not a command!"))),
         }
     }
