@@ -16,6 +16,15 @@ pub enum ParseCommand {
     Open(u8),
     Remove(u32),
     Err(String),
+    Edit { id: u32, field: EditField },
+}
+
+#[derive(Debug)]
+pub enum EditField {
+    Value(f64),
+    Category(String),
+    Description(String),
+    Date(u8),
 }
 
 pub struct LuaParser {
@@ -79,6 +88,24 @@ impl LuaParser {
             "save" => Ok(ParseCommand::Save),
             "open" => Ok(ParseCommand::Open(table.get(2)?)),
             "remove" => Ok(ParseCommand::Remove(table.get(2)?)),
+
+
+            "ed" => {
+                let id: u32 = table.get(2)?;
+                let field_key: String = table.get(3)?;
+
+                let field = match field_key.as_str() {
+                    "v" => EditField::Value(table.get(4)?),
+                    "c" => EditField::Category(table.get(4)?),
+                    "d" => EditField::Date(table.get(4)?),
+                    "t" => EditField::Description(table.get(4)?),
+                    other => return Ok(
+                        ParseCommand::Err(format!("invalid field: {}", other))),
+                };
+
+                Ok(ParseCommand::Edit { id, field })
+            }
+            
             other => Ok(ParseCommand::Err(format!("Not a command!"))),
         }
     }

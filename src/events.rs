@@ -185,7 +185,10 @@ fn events_on_the_main(my_new_app: &mut NewApp, chave_code: KeyCode) -> std::io::
 
             KeyCode::Backspace => {
                 if *cursor > 0 {
-                    if let Some((byte_idx, _)) = input.char_indices().nth(*cursor as usize - 1) {
+                    if let Some((byte_idx, _)) = input
+                        .char_indices().nth(*cursor as usize - 1) {
+
+                        //Se apagar no backspace, a funcao registrara aqui!
                         input.remove(byte_idx);
                         *cursor -= 1 as u32;
                     }
@@ -272,6 +275,12 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
         ParseCommand::Remove(the_id) => {
             if let Some(the_month_current) = &mut my_new_app.current_month {
                 the_month_current.remove_the_id(the_id);
+            }
+        }
+
+        ParseCommand::Edit { id, field } => {
+            if let Some(the_month) = &mut my_new_app.current_month {
+                the_month.edit_transation(id, field);
             }
         }
 

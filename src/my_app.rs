@@ -64,7 +64,6 @@ pub struct WelcomeYInput {
 #[derive(Debug, Clone, Encode, Decode)]
 pub struct WalletOfMonths {
     pub month: u8,
-    pub initial_balance: f64,
     pub final_balance: f64,
     pub financial_transations: Vec<FinancialTransation>,
     pub next_id: u32,
@@ -139,7 +138,6 @@ impl WalletOfMonths {
     pub fn new() -> Self {
         Self {
             month: 0,
-            initial_balance: 0.0,
             final_balance: 0.0,
             next_id: 0,
             financial_transations: Vec::new(),
@@ -148,7 +146,6 @@ impl WalletOfMonths {
 
     pub fn add_new_transation(&mut self, value: f64, date: u8) {
         //Calculando o id antes de dar o push para uma nova transacao;
-        
         self.next_id += 1;
         //-----------------------------------------------------------------
         // A partir daqui podemos dar um push e fazer uma nova transacao;
@@ -173,7 +170,7 @@ impl WalletOfMonths {
         //O coracao da soma e do calculo final aqui!
         let sum_finances: f64 = my_finances_transations
             .iter()
-            .fold(utils::arredondamento_2dig(self.initial_balance), |total, f| {
+            .fold(utils::arredondamento_2dig(0.00), |total, f| {
                 utils::arredondamento_2dig(total + utils::arredondamento_2dig(f.value))
             });
 
@@ -198,6 +195,34 @@ impl WalletOfMonths {
 
         removed
     }
+
+
+    pub fn edit_transation(&mut self, id: u32, 
+        field: crate::luacmd::EditField) -> bool {
+
+            //Aqui criamos uma funcao que acha o ID selecionado a 
+            // partir de um iterador.
+            if let Some(tx) = self.financial_transations
+                .iter_mut()
+                .find(|t| t.id == id) {
+
+                match field {
+                    crate::luacmd::EditField::Value(v) => {
+                        tx.value = utils::arredondamento_2dig(v);
+                        self.final_balance = self.calculate_final_balance();
+                    }
+
+                    crate::luacmd::EditField::Category(c) => tx.category = c,
+                    crate::luacmd::EditField::Description(d) => tx.description = d,
+                    crate::luacmd::EditField::Date(d) => tx.date = d,
+                }
+                return true;
+            }
+
+
+            //Se nao conseguimos alterar ou ficou errado, isso retornara um false!
+            false
+        }
 }
 
 impl FinancialTransation {
