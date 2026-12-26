@@ -171,18 +171,10 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
     let shortcuts = Line::from(vec![
         Span::raw(" "),
-        Span::styled("[I]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" Insert "),
-        Span::styled("[m]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" Month "),
-        Span::styled("[c]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" Categories "),
-        Span::styled("[/]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" Filter "),
-        Span::styled("[y]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" year "),
-        Span::styled("[q]", Style::default().fg(TUSCAN_SUN)),
-        Span::raw(" quit "),
+        Span::styled("[add]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" addiction "),
+        Span::styled("[open]", Style::default().fg(TUSCAN_SUN)),
+        Span::raw(" open new month "),
     ]);
 
     let new_table_format = Table::new(new_rows, widths).column_spacing(0);

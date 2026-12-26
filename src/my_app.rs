@@ -100,7 +100,8 @@ impl NewApp {
     }
 
     //Nessa funcao vamos carregar o ano com o primeiro mes por enquanto;
-    pub fn open_the_year(&mut self, year: i16) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn open_the_year(&mut self, year: i16) -> 
+    Result<(), Box<dyn std::error::Error>> {
         //Aqui vai chamar a funcao para carregar ou criar os 12 meses, basicamente
         // verificamos sempre se os 12 meses existem no diretorio;
 
@@ -108,11 +109,8 @@ impl NewApp {
         self.load_the_month(year, 1)
     }
 
-    pub fn load_the_month(
-        &mut self,
-        year: i16,
-        month: u8,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn load_the_month(&mut self, year: i16, month: u8) 
+    -> Result<(), Box<dyn std::error::Error>> {
         //Basicamente isso daqui limita o valor entre 1 e 12,
         // funciona como se fosse um if else simples;
         let clamped_month = month.clamp(1, 12);
@@ -126,7 +124,8 @@ impl NewApp {
         Ok(())
     }
 
-    pub fn save_current_month(&self, year: i16) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn save_current_month(&self, year: i16) -> 
+    Result<(), Box<dyn std::error::Error>> {
         if let Some(month_data) = &self.current_month {
             utils::save_the_month(year, month_data)?;
         }
@@ -209,11 +208,40 @@ impl WalletOfMonths {
                 crate::luacmd::EditField::Description(d) => tx.description = d,
                 crate::luacmd::EditField::Date(d) => tx.date = d,
             }
+            
             return true;
         }
 
         //Se nao conseguimos alterar ou ficou errado, isso retornara um false!
         false
+    }
+
+    pub fn add_bank_difference(&mut self, bal_bank: f64, day: u8)
+    -> Result<(), String> {
+
+        if let Some(exist) = self.financial_transations
+            .iter()
+            .find(|t| t.category.eq_ignore_ascii_case("difference")) {
+
+            return Err(
+                format!("This month already has a diff! id -> {}", exist.id)
+            );
+        }
+
+        let diff = utils::arredondamento_2dig(bal_bank - self.final_balance);
+
+        if diff.abs() < 0.005 {
+            return Err("bank balance is equal final balance!".to_string());
+        }
+
+        self.add_new_transation(diff, day);
+        self.add_descrition(String::from("Bank balance adjustment"));
+
+        if let Some(last) = self.financial_transations.last_mut() {
+            last.category = String::from("difference");
+        }
+        
+        Ok(())
     }
 }
 

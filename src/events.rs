@@ -284,6 +284,12 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
             }
         }
 
+        ParseCommand::Diff { bank_balance, day } => {
+            if let Some(the_month_current) = &mut my_new_app.current_month {
+                let _ = the_month_current.add_bank_difference(bank_balance, day);
+            }
+        }
+
         _ => {},
     }
 

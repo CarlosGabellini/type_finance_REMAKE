@@ -70,20 +70,21 @@ transactions["ed"] = function(args)
 
     --Converte o id para numero e achar ele para alterar;
     local id = tonumber(id_str)
-    local field, value = rest:match("^(%a)%s+(.+)$")
+    local field, value = rest:match("^-(%a)%s+(.+)$")
 
     if not field or not value then
-        return { "err", "Usage: ed <id> <v|c|d|t> <new_value>" }
+        return { "err", "Usage: ed <id> <-v|-c|-d|-t> <new_value>" }
     end
 
     --Extrai o campo field para a nossa sintaxe;
     field = field:lower()
 
     if field == "v" then
+        --Converts the value;
         local num = tonumber(value)
+
         if not num then return { "err", "Invalid value" } end
         return { "ed", id, "v", num }
-
 
     elseif field == "t" then
         local day = tonumber(value)
@@ -97,12 +98,37 @@ transactions["ed"] = function(args)
         -- Aceita "@comida" ou "comida" e remove o @ se vier
         local cat = value:gsub("^@", "")
         return { "ed", id, "c", cat }
+
+
     elseif field == "d" then
         return { "ed", id, "d", value }
+
 
     else
         return { "err", "Field must be v (value), c (category), d (desc), or t (day)" }
     end
+end
+
+
+transactions["diff"] = function(args)
+    local bal_str, day_str = args:match("^([+-]?%d+%.?%d*)%s+(%d+)$")
+
+    if not bal_str then
+        return { "err", "Not a command! " }
+    end
+
+    local bank_balance = tonumber(bal_str)
+    local day = tonumber(day_str)
+
+    if not bank_balance then
+        return { "err", "Not implements bank balance!" }
+    end
+
+    if not day or day < 1 or day > 31 then
+        return { "err", "day mut be between 1 and 31!" }
+    end
+
+    return { "diff", bank_balance, day}
 end
 
 return transactions
