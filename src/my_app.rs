@@ -4,7 +4,9 @@ use bincode::{Decode, Encode};
 use ratatui::widgets::{ListState, TableState};
 
 use crate::{
-    luacmd::LuaParser, my_app::Screen::WelcomeYear, utils::{self},
+    luacmd::LuaParser,
+    my_app::Screen::WelcomeYear,
+    utils::{self},
 };
 
 pub const MONTHS_IN_YEAR: [&str; 12] = [
@@ -26,10 +28,7 @@ pub const MONTHS_IN_YEAR: [&str; 12] = [
 #[derive(Debug, PartialEq, Clone)]
 pub enum MainState {
     Normal,
-    Command {
-        input: String,
-        cursor: u32,
-    }
+    Command { input: String, cursor: u32 },
 }
 
 #[derive(Debug, PartialEq, Clone)] //Agora entendo por que devo usar isso;
@@ -51,7 +50,7 @@ pub struct NewApp {
     pub year_state: ListState,
     pub current_month: Option<WalletOfMonths>, //Lazy loading, mechendo com meses;
     pub table_state: TableState,
-    pub lua_parser: LuaParser,      //Criando a VM do lua a partir daqui;
+    pub lua_parser: LuaParser, //Criando a VM do lua a partir daqui;
 
     pub new_welcome: WelcomeYInput, //Para a tela de inicio;
 }
@@ -83,18 +82,17 @@ impl NewApp {
         let mut year_state = ListState::default();
         year_state.select(Some(0));
 
-        Ok(
-            Self {
-                should_quit: false,
-                screen: WelcomeYear,
-                year_state,
-                current_month: None,
-                see_years: Vec::new(),
-                table_state: TableState::default().with_offset(0),
-                lua_parser: LuaParser::new()?,
+        Ok(Self {
+            should_quit: false,
+            screen: WelcomeYear,
+            year_state,
+            current_month: None,
+            see_years: Vec::new(),
+            table_state: TableState::default().with_offset(0),
+            lua_parser: LuaParser::new()?,
 
-                //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
-                new_welcome: WelcomeYInput {
+            //Essa struct somente serve PARA UMA TELA, que seria o WelcomeYear;
+            new_welcome: WelcomeYInput {
                 input_mode: InputMode::Normal,
                 command_input: String::new(),
             },
@@ -110,8 +108,11 @@ impl NewApp {
         self.load_the_month(year, 1)
     }
 
-    pub fn load_the_month(&mut self, year: i16, month: u8) -> 
-    Result<(), Box<dyn std::error::Error>> {
+    pub fn load_the_month(
+        &mut self,
+        year: i16,
+        month: u8,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         //Basicamente isso daqui limita o valor entre 1 e 12,
         // funciona como se fosse um if else simples;
         let clamped_month = month.clamp(1, 12);
@@ -120,7 +121,7 @@ impl NewApp {
         //Agora nao prescisamos checar se existe mais, simplesmente
         // criamos os arquivos dos 12 meses de uma vez, a transicao
         // fica bem mais facil.
-        
+
         self.current_month = Some(loaded_month);
         Ok(())
     }
@@ -183,9 +184,7 @@ impl WalletOfMonths {
         //Basicamente esse iterador aqui somente permanece as structs
         // que tem um ID diferente do especificado, e como id eh algo
         // unico, a gente somente vai conseguir remover o id selecionado;
-        self.financial_transations.retain(
-            |f| f.id != the_id
-        );
+        self.financial_transations.retain(|f| f.id != the_id);
 
         let removed = self.financial_transations.len() < before_len;
 
@@ -196,33 +195,26 @@ impl WalletOfMonths {
         removed
     }
 
-
-    pub fn edit_transation(&mut self, id: u32, 
-        field: crate::luacmd::EditField) -> bool {
-
-            //Aqui criamos uma funcao que acha o ID selecionado a 
-            // partir de um iterador.
-            if let Some(tx) = self.financial_transations
-                .iter_mut()
-                .find(|t| t.id == id) {
-
-                match field {
-                    crate::luacmd::EditField::Value(v) => {
-                        tx.value = utils::arredondamento_2dig(v);
-                        self.final_balance = self.calculate_final_balance();
-                    }
-
-                    crate::luacmd::EditField::Category(c) => tx.category = c,
-                    crate::luacmd::EditField::Description(d) => tx.description = d,
-                    crate::luacmd::EditField::Date(d) => tx.date = d,
+    pub fn edit_transation(&mut self, id: u32, field: crate::luacmd::EditField) -> bool {
+        //Aqui criamos uma funcao que acha o ID selecionado a
+        // partir de um iterador.
+        if let Some(tx) = self.financial_transations.iter_mut().find(|t| t.id == id) {
+            match field {
+                crate::luacmd::EditField::Value(v) => {
+                    tx.value = utils::arredondamento_2dig(v);
+                    self.final_balance = self.calculate_final_balance();
                 }
-                return true;
+
+                crate::luacmd::EditField::Category(c) => tx.category = c,
+                crate::luacmd::EditField::Description(d) => tx.description = d,
+                crate::luacmd::EditField::Date(d) => tx.date = d,
             }
-
-
-            //Se nao conseguimos alterar ou ficou errado, isso retornara um false!
-            false
+            return true;
         }
+
+        //Se nao conseguimos alterar ou ficou errado, isso retornara um false!
+        false
+    }
 }
 
 impl FinancialTransation {
