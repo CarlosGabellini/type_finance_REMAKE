@@ -206,7 +206,10 @@ impl WalletOfMonths {
 
                 crate::luacmd::EditField::Category(c) => tx.category = c,
                 crate::luacmd::EditField::Description(d) => tx.description = d,
-                crate::luacmd::EditField::Date(d) => tx.date = d,
+                crate::luacmd::EditField::Date(d) => {
+                    tx.date = d;
+                    self.sort_by_date();
+                },
             }
             
             return true;
@@ -240,8 +243,16 @@ impl WalletOfMonths {
         if let Some(last) = self.financial_transations.last_mut() {
             last.category = String::from("difference");
         }
+
+        self.sort_by_date();
         
         Ok(())
+    }
+
+    ///Organiza o nosso vetor a partir das datas, ideal para olhar
+    /// em ordem cronologica;
+    pub fn sort_by_date(&mut self) {
+        self.financial_transations.sort_unstable_by_key(|ft| (ft.date, ft.id));
     }
 }
 

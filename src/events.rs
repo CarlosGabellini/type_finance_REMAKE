@@ -233,6 +233,8 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
                 if let Some(last) = month.financial_transations.last_mut() {
                     last.category = category;
                 }
+
+                month.sort_by_date();
             }
         },
 

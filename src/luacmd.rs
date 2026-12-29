@@ -82,7 +82,7 @@ impl LuaParser {
                     value: table.get(2)?, 
                     category: table.get(3)?, 
                     description: table.get(4)?, 
-                    date: table.get(5)?, 
+                    date: table.get(5)?,
                 }),
 
             "err" => Ok(ParseCommand::Err(table.get(2)?)),
@@ -90,16 +90,18 @@ impl LuaParser {
             "open" => Ok(ParseCommand::Open(table.get(2)?)),
             "remove" => Ok(ParseCommand::Remove(table.get(2)?)),
 
-
             "ed" => {
                 let id: u32 = table.get(2)?;
+
+                //Basicamente captura qual parte queremos editar,
+                // seja o campo de valor, categoria ou dia.
                 let field_key: String = table.get(3)?;
 
                 let field = match field_key.as_str() {
                     "v" => EditField::Value(table.get(4)?),
                     "c" => EditField::Category(table.get(4)?),
-                    "d" => EditField::Date(table.get(4)?),
-                    "t" => EditField::Description(table.get(4)?),
+                    "d" => EditField::Description(table.get(4)?),
+                    "t" => EditField::Date(table.get(4)?),
                     other => return Ok(
                         ParseCommand::Err(format!("invalid field: {}", other))),
                 };
