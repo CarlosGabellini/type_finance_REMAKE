@@ -1,9 +1,16 @@
 //The first screen of our graphic here for to show;
 
-use ratatui::{Frame, layout::{Alignment, Constraint, Layout, Rect}, style::Style, text::{Line, Span}, widgets::Paragraph};
+use ratatui::{
+    Frame, 
+    layout::{Alignment, Constraint, Layout, Rect}, 
+    style::Style, 
+    text::{Line, Span}, 
+    widgets::Paragraph
+};
 
 use crate::my_app::{GraphicData, MONTHS_IN_YEAR, NewApp};
 
+///Drawing the first entry point for the graphic screen;
 pub fn the_graphic_screen(frame: &mut Frame, the_app: &NewApp) {
     //Desempacotando o Option aqui, se tiver um mes ira fazer os
     // calculos necessarios;

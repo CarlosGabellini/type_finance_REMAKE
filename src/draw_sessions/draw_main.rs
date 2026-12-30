@@ -3,7 +3,7 @@ use std::vec;
 use ratatui::{
     Frame, 
     layout::{Alignment, Constraint, Layout, Rect}, 
-    style::{Color, Style}, 
+    style::{Style}, 
     text::{Line, Span}, 
     widgets::{
         Block, 
@@ -37,7 +37,6 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
         Constraint::Fill(1),
         Constraint::Length(2),
     ]).areas(frame.area());
-
 
     let Some(current_month) = &my_new_app.current_month else { return; };
 
