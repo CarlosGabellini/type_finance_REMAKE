@@ -1,10 +1,15 @@
 //Here is the main funcion of events;
 
 use ratatui::crossterm::event::{
-    self, Event::{self}, KeyCode, KeyModifiers, MouseEventKind
+    self, 
+    Event::{self}, 
+    KeyCode, 
+    KeyModifiers, 
+    MouseEventKind
 };
 
-use crate::{luacmd::{ParseCommand}, my_app::{
+use crate::{luacmd::ParseCommand, my_app::{
+    GraphicData, 
     InputMode, 
     MainState::{self, Normal}, 
     NewApp, 
@@ -14,6 +19,8 @@ use crate::{luacmd::{ParseCommand}, my_app::{
 pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
     match event::read()? {
         Event::Key(new_key) => {
+
+            //Para qualquer lugar do app que quisermos fazer isso sai do aplicativo;
             if new_key.code == KeyCode::Char('q')
                 && new_key.modifiers.contains(KeyModifiers::CONTROL) {
                 new_app.should_quit = true;
@@ -21,8 +28,10 @@ pub fn events_on_terminal(new_app: &mut NewApp) -> std::io::Result<()> {
             }
 
             match new_app.screen {
+                //Quando iniciamos o app, caimos diretamente na tela do WelcomeYear;
                 Screen::WelcomeYear => welcome_year_events(new_app, new_key.code)?,
                 Screen::Main(_) => events_on_the_main(new_app, new_key.code)?,
+                Screen::NewGraphic => the_events_graphic1(new_app, new_key.code)?,
             }
         }
 
@@ -292,6 +301,43 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
             }
         }
 
+        ParseCommand::Graphic(target_month) => {
+            let start = my_new_app.see_years.len().saturating_sub(3);
+
+            if let Some(main_year) = my_new_app
+                .year_state
+                .selected()
+                .and_then(|i| my_new_app.see_years.get(i + start)) {
+
+                    my_new_app.save_current_month(*main_year)
+                        .map_err(|error| std::io::Error::new
+                            (std::io::ErrorKind::Other, error.to_string()))?;
+
+                    my_new_app.load_the_month(*main_year, target_month)
+                        .map_err(|error| std::io::Error::new
+                            (std::io::ErrorKind::Other, error.to_string()))?;
+
+                    if let Some(the_month) = &my_new_app.current_month {
+                        my_new_app.graphic1_data = Some(GraphicData::from_month(the_month));
+                    }
+
+                    my_new_app.screen = Screen::NewGraphic;
+                }
+        }
+
+        _ => {},
+    }
+
+    Ok(())
+}
+
+///Commands for the first graphic screen;
+pub fn the_events_graphic1(my_new_app: &mut NewApp, chave_code: KeyCode) ->
+std::io::Result<()> {
+
+    match chave_code {
+        KeyCode::Tab => my_new_app.screen = Screen::Main(Normal),
+        KeyCode::Esc => my_new_app.screen = Screen::Main(Normal),
         _ => {},
     }
 

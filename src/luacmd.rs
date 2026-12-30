@@ -18,6 +18,7 @@ pub enum ParseCommand {
     Err(String),
     Edit { id: u32, field: EditField },
     Diff { bank_balance: f64, day: u8 },
+    Graphic(u8),
 }
 
 #[derive(Debug)]
@@ -112,6 +113,8 @@ impl LuaParser {
             "diff" => Ok(
                 ParseCommand::Diff 
                 { bank_balance: table.get(2)?, day: table.get(3)? }),
+
+            "graphic" => Ok(ParseCommand::Graphic(table.get(2)?)),
             
             other => Ok(ParseCommand::Err(format!("Not a command!"))),
         }

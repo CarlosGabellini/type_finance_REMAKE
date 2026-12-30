@@ -28,13 +28,6 @@ use crate::my_app::{
 //Cuidado! no draw as coisas vao ficar sendo calculadas 60 vezes por segundo, evite
 // chamar funcoes de calculo aqui! se nao vai contra a otimizacao!
 
-//Definindo a paleta de cores abaixo em tempo de compilacao para colocar no codigo;
-const CHARCOAL_BLUE: Color = Color::Rgb(38, 70, 83);
-const VERDIGRIS: Color = Color::Rgb(42, 157, 143);
-const TUSCAN_SUN: Color = Color::Rgb(233, 196, 106);
-const SANDY_BROWN: Color = Color::Rgb(244, 162, 97);
-const BURNT_PEACH: Color = Color::Rgb(231, 111, 81);
-
 ///Desenha a tela principal onde vai mostrar as nossas tabelas e a linha de comando
 /// para comecarmos a fazer as nossas transacoes
 pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
@@ -75,12 +68,12 @@ pub fn draw_new_main(frame: &mut Frame, my_new_app: &mut NewApp) {
     ]).areas(top);
     
     let top_of_main = Paragraph::new(Line::from(vec![
-        Span::styled("type-finance-REMAKE", Style::default().fg(TUSCAN_SUN)),
+        Span::styled("type-finance-REMAKE", Style::default().fg(super::TUSCAN_SUN)),
         Span::raw(format!(" :: {} / {}", year,  MONTHS_IN_YEAR[month_idx]))
     ])).alignment(Alignment::Center);
 
-    let balance_color = if current_month.final_balance >= 0.0 { VERDIGRIS }
-        else { BURNT_PEACH };
+    let balance_color = if current_month.final_balance >= 0.0 { super::VERDIGRIS }
+        else { super::BURNT_PEACH };
 
     let sign_balance = if current_month.final_balance >= 0.0 { "+" } else { "-" };
 
@@ -108,7 +101,7 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
     let new_outer_block = Block::default()
         .borders(Borders::all())
-        .border_style(Style::default().fg(CHARCOAL_BLUE))
+        .border_style(Style::default().fg(super::CHARCOAL_BLUE))
         .border_type(BorderType::Rounded);
 
     //Area principal da main;
@@ -127,8 +120,8 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
     let new_rows = transations.iter()
         .map(|f| {
             let is_positive = f.value >= 0.0;
-            let value_color = if is_positive { VERDIGRIS }
-                else { BURNT_PEACH };
+            let value_color = if is_positive { super::VERDIGRIS }
+                else { super::BURNT_PEACH };
 
             let sign_of_value = if is_positive { "+" } else { "-" };
 
@@ -145,14 +138,14 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
             };
 
             Row::new(vec![
-                Cell::from(my_id).style(Style::default().fg(SANDY_BROWN)),
-                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
+                Cell::from(my_id).style(Style::default().fg(super::SANDY_BROWN)),
+                Cell::from("|").style(Style::default().fg(super::CHARCOAL_BLUE)),
                 Cell::from(value_str).style(Style::default().fg(value_color)),
-                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
-                Cell::from(date_str).style(Style::default().fg(SANDY_BROWN)),
-                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
-                Cell::from(cat_str).style(Style::default().fg(TUSCAN_SUN)),
-                Cell::from("|").style(Style::default().fg(CHARCOAL_BLUE)),
+                Cell::from("|").style(Style::default().fg(super::CHARCOAL_BLUE)),
+                Cell::from(date_str).style(Style::default().fg(super::SANDY_BROWN)),
+                Cell::from("|").style(Style::default().fg(super::CHARCOAL_BLUE)),
+                Cell::from(cat_str).style(Style::default().fg(super::TUSCAN_SUN)),
+                Cell::from("|").style(Style::default().fg(super::CHARCOAL_BLUE)),
                 Cell::from(desc_str),
             ])
         });
@@ -171,9 +164,9 @@ fn draw_the_middle(frame: &mut Frame, area: Rect, transations: &[FinancialTransa
 
     let shortcuts = Line::from(vec![
         Span::raw(" "),
-        Span::styled("[add]", Style::default().fg(TUSCAN_SUN)),
+        Span::styled("[add]", Style::default().fg(super::TUSCAN_SUN)),
         Span::raw(" addiction "),
-        Span::styled("[open]", Style::default().fg(TUSCAN_SUN)),
+        Span::styled("[open]", Style::default().fg(super::TUSCAN_SUN)),
         Span::raw(" open new month "),
     ]);
 
@@ -206,21 +199,21 @@ fn draw_the_below(frame: &mut Frame, my_app: &NewApp, area: Rect) {
             let after = chars.as_str();
 
             Line::from(vec![
-                Span::styled(" > ", Style::default().fg(VERDIGRIS)),
+                Span::styled(" > ", Style::default().fg(super::VERDIGRIS)),
                 Span::raw(before),
                 Span::styled(
                     cursor_char,
-                    Style::default().bg(CHARCOAL_BLUE).fg(TUSCAN_SUN),
+                    Style::default().bg(super::CHARCOAL_BLUE).fg(super::TUSCAN_SUN),
                 ),
                 Span::raw(after),
             ])
         }
 
         _ => Line::from(vec![
-            Span::styled(" > ", Style::default().fg(TUSCAN_SUN)),
+            Span::styled(" > ", Style::default().fg(super::TUSCAN_SUN)),
             Span::styled(
                 " Press [i] or [:] to type a command!",
-                Style::default().fg(VERDIGRIS),
+                Style::default().fg(super::VERDIGRIS),
             ),
         ]),
     };
