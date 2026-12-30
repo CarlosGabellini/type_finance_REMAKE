@@ -304,9 +304,7 @@ impl FinancialTransation {
 }
 
 impl GraphicData {
-    
     pub fn from_month(month: &WalletOfMonths) -> Self {
-        
         let mut daily_net = [0.0_f64; 32];     // índice 1..=31
         let mut daily_exp = [0.0_f64; 32];
         let mut cat_totals: HashMap<String, f64> = HashMap::new();
@@ -332,6 +330,7 @@ impl GraphicData {
                     peak_income = Some((tx.value, tx.date));
                 }
 
+            //Aqui serve agora para as transacoes negativas, o quanto entrou;
             } else {
                 let abs_val = tx.value.abs();
                 daily_exp[day] += abs_val;
@@ -375,11 +374,14 @@ impl GraphicData {
         let mut categories: Vec<(String, f64, f64)> = cat_totals
             .into_iter()
             .map(|(name, total)| {
+
+                //Calculo da porcentagem em relacao ao total das despesas;
                 let pct = if total_expense > 0.0 {
                     (total / total_expense) * 100.0
                 } else {
                     0.0
                 };
+                
                 (name, utils::arredondamento_2dig(total), pct)
             })
             .collect();

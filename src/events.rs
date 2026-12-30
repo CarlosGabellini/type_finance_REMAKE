@@ -324,8 +324,6 @@ fn enter_command_lua(my_new_app: &mut NewApp, input: &str) -> std::io::Result<()
                     my_new_app.screen = Screen::NewGraphic;
                 }
         }
-
-        _ => {},
     }
 
     Ok(())

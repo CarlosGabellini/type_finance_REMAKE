@@ -116,7 +116,7 @@ impl LuaParser {
 
             "graphic" => Ok(ParseCommand::Graphic(table.get(2)?)),
             
-            other => Ok(ParseCommand::Err(format!("Not a command!"))),
+            other => Ok(ParseCommand::Err(format!("Not a command! {}", other))),
         }
     }
 }
